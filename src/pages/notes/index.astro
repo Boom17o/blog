@@ -1,0 +1,146 @@
+---
+import { getCollection } from 'astro:content';
+import NoteCard from '../../components/NoteCard.astro';
+import { STATUS_KEYS, STATUSES, TOPIC_KEYS, TOPICS } from '../../consts';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const statusOrder = { evergreen: 0, budding: 1, seedling: 2 } as const;
+const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
+	(a, b) =>
+		statusOrder[a.data.status] - statusOrder[b.data.status] ||
+		a.data.title.localeCompare(b.data.title, 'zh-Hant'),
+);
+---
+
+<BaseLayout title="筆記" description="Rita 的數位花園：AI、AI 治理、資訊安全與後端開發的學習筆記。" wide>
+	<header class="page-head">
+		<p class="eyebrow">$ ls ~/notes</p>
+		<h1>筆記</h1>
+		<p>
+			我的數位花園。這些筆記從 HackMD 搬來，每篇都標示成熟度：
+			{STATUS_KEYS.map((k) => <span class="nowrap">{STATUSES[k].icon} {STATUSES[k].label}（{STATUSES[k].desc}）　</span>)}
+		</p>
+	</header>
+
+	<div class="filters" role="group" aria-label="篩選筆記">
+		<div class="row">
+			<span class="flabel mono">主題</span>
+			<button type="button" class="f active" data-kind="topic" data-value="all">全部</button>
+			{
+				TOPIC_KEYS.map((k) => (
+					<button type="button" class="f" data-kind="topic" data-value={k}>
+						{TOPICS[k].icon} {TOPICS[k].label}
+					</button>
+				))
+			}
+		</div>
+		<div class="row">
+			<span class="flabel mono">成熟度</span>
+			<button type="button" class="f active" data-kind="status" data-value="all">全部</button>
+			{
+				STATUS_KEYS.map((k) => (
+					<button type="button" class="f" data-kind="status" data-value={k}>
+						{STATUSES[k].icon} {STATUSES[k].label}
+					</button>
+				))
+			}
+		</div>
+	</div>
+
+	<p class="count faint mono" aria-live="polite"><span id="shown">{notes.length}</span> / {notes.length} 篇</p>
+
+	<div class="grid" id="notes">
+		{notes.map((note) => <NoteCard note={note} />)}
+	</div>
+	<p id="empty" class="muted" hidden>這個組合還沒有筆記，換個條件看看吧 🌱</p>
+</BaseLayout>
+
+<script>
+	const state: Record<'topic' | 'status', string> = { topic: 'all', status: 'all' };
+	const buttons = document.querySelectorAll<HTMLButtonElement>('.filters .f');
+	const cards = document.querySelectorAll<HTMLElement>('#notes .note-card');
+	const shown = document.getElementById('shown')!;
+	const empty = document.getElementById('empty')!;
+
+	function apply() {
+		let n = 0;
+		cards.forEach((card) => {
+			const ok =
+				(state.topic === 'all' || card.dataset.topic === state.topic) &&
+				(state.status === 'all' || card.dataset.status === state.status);
+			card.hidden = !ok;
+			if (ok) n++;
+		});
+		shown.textContent = String(n);
+		empty.hidden = n > 0;
+		buttons.forEach((b) => {
+			b.classList.toggle('active', state[b.dataset.kind as 'topic' | 'status'] === b.dataset.value);
+		});
+		const url = new URL(location.href);
+		(['topic', 'status'] as const).forEach((k) =>
+			state[k] === 'all' ? url.searchParams.delete(k) : url.searchParams.set(k, state[k]),
+		);
+		history.replaceState(null, '', url);
+	}
+
+	buttons.forEach((b) =>
+		b.addEventListener('click', () => {
+			state[b.dataset.kind as 'topic' | 'status'] = b.dataset.value!;
+			apply();
+		}),
+	);
+
+	const params = new URLSearchParams(location.search);
+	state.topic = params.get('topic') ?? 'all';
+	state.status = params.get('status') ?? 'all';
+	apply();
+</script>
+
+<style>
+	.nowrap {
+		white-space: nowrap;
+	}
+	.filters {
+		display: grid;
+		gap: 0.6rem;
+		margin-bottom: 1rem;
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		align-items: center;
+	}
+	.flabel {
+		font-size: 0.78rem;
+		color: var(--faint);
+		width: 4.5em;
+	}
+	.f {
+		font: inherit;
+		font-size: 0.85rem;
+		padding: 0.3rem 0.8rem;
+		border-radius: 999px;
+		border: 1px solid var(--line);
+		background: rgba(0, 0, 0, 0.12);
+		color: var(--muted);
+		cursor: pointer;
+	}
+	.f:hover {
+		color: var(--text);
+		border-color: var(--line-strong);
+	}
+	.f.active {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--bg-deep);
+		font-weight: 700;
+	}
+	.count {
+		font-size: 0.8rem;
+		margin: 0 0 1rem;
+	}
+	.grid :global([hidden]) {
+		display: none;
+	}
+</style>

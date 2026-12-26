@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="找不到頁面" description="這個頁面不存在。">
+	<div class="nf">
+		<p class="eyebrow">Error 404</p>
+		<h1>這段記憶已經被釋放了 🍃</h1>
+		<p class="muted mono">Segmentation fault: page not found</p>
+		<p><a href="/">← 回到首頁</a>　<a href="/notes/">逛逛筆記</a></p>
+	</div>
+</BaseLayout>
+
+<style>
+	.nf {
+		text-align: center;
+		padding: 4rem 0;
+	}
+</style>

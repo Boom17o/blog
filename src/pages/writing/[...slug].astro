@@ -1,0 +1,31 @@
+---
+import { getCollection, render } from 'astro:content';
+import FormattedDate from '../../components/FormattedDate.astro';
+import { readingMinutes } from '../../consts';
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+
+export async function getStaticPaths() {
+	const posts = await getCollection('writing', ({ data }) => !data.draft);
+	return posts.map((post) => ({ params: { slug: post.id }, props: post }));
+}
+
+const post = Astro.props;
+const { Content, headings } = await render(post);
+---
+
+<ArticleLayout
+	title={post.data.title}
+	description={post.data.description}
+	headings={headings}
+	backHref="/writing/"
+	backLabel="所有文章"
+>
+	<Fragment slot="meta">
+		<FormattedDate date={post.data.pubDate} />
+		<span class="chip">{post.data.category}</span>
+		{post.data.tags.map((t) => <span class="chip">#{t}</span>)}
+		<span class="mono">約 {readingMinutes(post.body)} 分鐘</span>
+	</Fragment>
+
+	<Content />
+</ArticleLayout>

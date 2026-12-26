@@ -1,0 +1,56 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { readingMinutes, TOPICS } from '../consts';
+import StatusBadge from './StatusBadge.astro';
+
+interface Props {
+	note: CollectionEntry<'notes'>;
+}
+
+const { note } = Astro.props;
+const topic = TOPICS[note.data.topic];
+---
+
+<a href={`/notes/${note.id}/`} class="card note-card" data-topic={note.data.topic} data-status={note.data.status}>
+	<div class="meta">
+		<span class="topic">{topic.icon} {topic.label}</span>
+		<StatusBadge status={note.data.status} />
+	</div>
+	<h3>{note.data.title}</h3>
+	<p>{note.data.description}</p>
+	<span class="time mono">約 {readingMinutes(note.body)} 分鐘</span>
+</a>
+
+<style>
+	.note-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		height: 100%;
+	}
+	.meta {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.topic {
+		font-size: 0.8rem;
+		color: var(--faint);
+	}
+	h3 {
+		font-size: 1.08rem;
+		margin: 0.2rem 0 0;
+	}
+	p {
+		margin: 0;
+		font-size: 0.9rem;
+		color: var(--muted);
+		line-height: 1.7;
+		flex: 1;
+	}
+	.time {
+		font-size: 0.75rem;
+		color: var(--faint);
+	}
+</style>

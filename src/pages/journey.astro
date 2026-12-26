@@ -1,0 +1,128 @@
+---
+import { getCollection } from 'astro:content';
+import { journey } from '../data/journey';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+// 只顯示已上線筆記的連結，避免點到草稿變成 404
+const published = new Set(
+	(await getCollection('notes', ({ data }) => !data.draft)).map((n) => `/notes/${n.id}/`),
+);
+const linkOk = (href: string) => !href.startsWith('/notes/') || published.has(href);
+
+const legend = [
+	{ kind: 'dev', label: '開發' },
+	{ kind: 'security', label: '資安' },
+	{ kind: 'ai', label: 'AI' },
+	{ kind: 'life', label: '里程碑' },
+];
+---
+
+<BaseLayout title="旅程" description="Rita 從 Java 後端走到 AI 資安與 AI 治理的學習時間軸。">
+	<header class="page-head">
+		<p class="eyebrow">$ git log --author=rita --oneline</p>
+		<h1>旅程</h1>
+		<p>從 2020 年寫下第一行 Java 開始，一路走到 AI 資安與 AI 治理。每個節點都是一次 commit。</p>
+	</header>
+
+	<ul class="legend">
+		{legend.map((l) => <li><span class:list={['dot', l.kind]} />{l.label}</li>)}
+	</ul>
+
+	<ol class="timeline">
+		{
+			journey.map((item) => (
+				<li class:list={['item', item.kind]}>
+					<span class:list={['dot', item.kind]} aria-hidden="true" />
+					<p class="date mono">{item.date}</p>
+					<h2>{item.title}</h2>
+					<p class="desc">{item.desc}</p>
+					{item.link && linkOk(item.link.href) && (
+						<a href={item.link.href} class="more">
+							{item.link.label} →
+						</a>
+					)}
+				</li>
+			))
+		}
+	</ol>
+
+	<p class="start mono faint">● initial commit</p>
+</BaseLayout>
+
+<style>
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		list-style: none;
+		padding: 0;
+		margin: 0 0 2rem;
+		font-size: 0.85rem;
+		color: var(--muted);
+	}
+	.legend li {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.legend .dot {
+		position: static;
+	}
+	.dot {
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		display: inline-block;
+		border: 2px solid var(--bg);
+		box-shadow: 0 0 0 2px currentColor;
+	}
+	.dot.dev { color: #9bb7e0; background: #9bb7e0; }
+	.dot.security { color: #e79a8c; background: #e79a8c; }
+	.dot.ai { color: var(--leaf); background: var(--leaf); }
+	.dot.life { color: var(--accent); background: var(--accent); }
+
+	.timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0 0 0 1.75rem;
+		border-left: 2px solid var(--line-strong);
+		margin-left: 0.4rem;
+	}
+	.item {
+		position: relative;
+		padding: 0 0 2.2rem;
+	}
+	.item .dot {
+		position: absolute;
+		left: calc(-1.75rem - 7px);
+		top: 0.45rem;
+	}
+	.date {
+		font-size: 0.82rem;
+		color: var(--accent);
+		margin: 0;
+	}
+	h2 {
+		font-size: 1.15rem;
+		margin: 0.15rem 0 0.35rem;
+	}
+	.desc {
+		color: var(--muted);
+		margin: 0;
+		font-size: 0.95rem;
+	}
+	.more {
+		display: inline-block;
+		margin-top: 0.4rem;
+		font-size: 0.85rem;
+		color: var(--accent);
+		text-decoration: none;
+	}
+	.more:hover {
+		text-decoration: underline;
+	}
+	.start {
+		font-size: 0.8rem;
+		margin: 0 0 0 0.05rem;
+	}
+</style>

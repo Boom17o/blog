@@ -1,59 +1,240 @@
 ---
-import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
-import Header from '../components/Header.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { getCollection } from 'astro:content';
+import FormattedDate from '../components/FormattedDate.astro';
+import NoteCard from '../components/NoteCard.astro';
+import { STATUSES, TOPIC_KEYS, TOPICS } from '../consts';
+import { mediumPosts } from '../data/medium';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort((a, b) =>
+	a.data.title.localeCompare(b.data.title, 'zh-Hant'),
+);
+const statusOrder = { evergreen: 0, budding: 1, seedling: 2 } as const;
+const featured = [...notes]
+	.sort(
+		(a, b) =>
+			Number(b.data.featured) - Number(a.data.featured) ||
+			statusOrder[a.data.status] - statusOrder[b.data.status],
+	)
+	.slice(0, 4);
+
+const writing = (await getCollection('writing', ({ data }) => !data.draft))
+	.map((p) => ({ title: p.data.title, description: p.data.description, pubDate: p.data.pubDate, url: `/writing/${p.id}/`, external: false }))
+	.concat(mediumPosts.map((p) => ({ ...p, external: true })))
+	.sort((a, b) => b.pubDate.valueOf() - a.pubDate.valueOf())
+	.slice(0, 3);
+
+const topicCounts = TOPIC_KEYS.map((key) => ({
+	key,
+	...TOPICS[key],
+	count: notes.filter((n) => n.data.topic === key).length,
+}));
+
+const now = [
+	{ icon: '🏦', text: '在金融業擔任 AI Copilot 推廣窗口，陪同事把 AI 用進日常工作' },
+	{ icon: '🛡️', text: '持續關注 AI 風險、可信任 AI 與 AI 治理框架' },
+	{ icon: '🧠', text: '學習大型語言模型的實際應用，並把筆記整理搬家到這裡' },
+];
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-	</head>
-	<body>
-		<Header />
-		<main>
-			<h1>🧑‍🚀 Hello, Astronaut!</h1>
-			<p>
-				Welcome to the official <a href="https://astro.build/">Astro</a> blog starter template. This
-				template serves as a lightweight, minimally-styled starting point for anyone looking to
-				build a personal website, blog, or portfolio with Astro.
-			</p>
-			<p>
-				This template comes with a few integrations already configured in your{' '}
-				<code>astro.config.mjs</code> file. You can customize your setup with{' '}
-				<a href="https://astro.build/integrations">Astro Integrations</a> to add tools like
-				Tailwind, React, or Vue to your project.
-			</p>
-			<p>Here are a few ideas on how to get started with the template:</p>
-			<ul>
-				<li>
-					Edit this page in <code>src/pages/index.astro</code>
-				</li>
-				<li>
-					Edit the site header items in <code>src/components/Header.astro</code>
-				</li>
-				<li>
-					Add your name to the footer in <code>src/components/Footer.astro</code>
-				</li>
-				<li>
-					Check out the included blog posts in <code>src/content/blog/</code>
-				</li>
-				<li>
-					Customize the blog post page layout in <code>src/layouts/BlogPost.astro</code>
-				</li>
-			</ul>
-			<p>
-				Have fun! If you get stuck, remember to{' '}
-				<a href="https://docs.astro.build/">read the docs</a> or{' '}
-				<a href="https://astro.build/chat">join us on Discord</a> to ask questions.
-			</p>
-			<p>
-				Looking for a blog template with a bit more personality? Check out{' '}
-				<a href="https://github.com/Charca/astro-blog-template">astro-blog-template</a> by{' '}
-				<a href="https://twitter.com/Charca">Maxi Ferreira</a>.
-			</p>
-		</main>
-		<Footer />
-	</body>
-</html>
+<BaseLayout>
+	<section class="hero">
+		<p class="eyebrow">$ whoami</p>
+		<h1>嗨，我是 Rita <span class="wave" aria-hidden="true">👋</span></h1>
+		<p class="lead">
+			也是 Medium 上的 <strong>Boom</strong>。從 Java 後端一路走到 <mark>AI 資安</mark>與 <mark>AI 治理</mark>，現在在金融業推廣 AI。
+		</p>
+		<p class="lead muted">
+			這裡是我「釋放記憶體」的地方：把學過的東西寫下來，再慢慢<strong>內化</strong>成自己的養分。
+		</p>
+		<div class="cta">
+			<a href="/notes/" class="btn primary">逛逛筆記 →</a>
+			<a href="/about/" class="btn">認識我</a>
+		</div>
+	</section>
+
+	<section class="section">
+		<div class="section-head">
+			<h2>🔭 最近在忙</h2>
+			<a href="/journey/">看完整旅程 →</a>
+		</div>
+		<ul class="now">
+			{now.map((item) => <li><span aria-hidden="true">{item.icon}</span>{item.text}</li>)}
+		</ul>
+	</section>
+
+	<section class="section">
+		<div class="section-head">
+			<h2>✍️ 最新文章</h2>
+			<a href="/writing/">所有文章 →</a>
+		</div>
+		<ul class="posts">
+			{
+				writing.map((p) => (
+					<li>
+						<a href={p.url} target={p.external ? '_blank' : undefined} rel={p.external ? 'noopener' : undefined}>
+							<span class="date"><FormattedDate date={p.pubDate} /></span>
+							<span class="title">
+								{p.title}
+								{p.external && <span class="ext"> ↗</span>}
+							</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<section class="section">
+		<div class="section-head">
+			<h2>🌳 精選筆記</h2>
+			<a href="/notes/">全部 {notes.length} 篇筆記 →</a>
+		</div>
+		<div class="grid">
+			{featured.map((note) => <NoteCard note={note} />)}
+		</div>
+	</section>
+
+	<section class="section">
+		<div class="section-head">
+			<h2>🗂️ 筆記主題</h2>
+		</div>
+		<div class="topics">
+			{
+				topicCounts.map((t) => (
+					<a href={`/notes/?topic=${t.key}`} class="card topic">
+						<span class="icon" aria-hidden="true">{t.icon}</span>
+						<span class="label">{t.label}</span>
+						<span class="count mono">{t.count} 篇</span>
+						<span class="tdesc">{t.desc}</span>
+					</a>
+				))
+			}
+		</div>
+		<p class="legend faint">
+			筆記成熟度：{Object.values(STATUSES).map((s) => <span>{s.icon} {s.label}　</span>)}
+		</p>
+	</section>
+</BaseLayout>
+
+<style>
+	.hero {
+		padding: 2rem 0 0.5rem;
+	}
+	.hero h1 {
+		font-size: clamp(2.1rem, 6vw, 3rem);
+		margin-bottom: 1rem;
+	}
+	.wave {
+		display: inline-block;
+		transform-origin: 70% 70%;
+		animation: wave 2.4s ease-in-out 1;
+	}
+	@keyframes wave {
+		0%, 60%, 100% { transform: rotate(0); }
+		10%, 30% { transform: rotate(14deg); }
+		20% { transform: rotate(-8deg); }
+		40% { transform: rotate(-4deg); }
+		50% { transform: rotate(10deg); }
+	}
+	.lead {
+		font-size: 1.12rem;
+		margin: 0 0 0.8rem;
+		max-width: 38em;
+	}
+	mark {
+		background: linear-gradient(transparent 60%, rgba(242, 193, 78, 0.35) 60%);
+		color: inherit;
+		padding: 0 0.1em;
+	}
+	.cta {
+		display: flex;
+		gap: 0.75rem;
+		margin-top: 1.75rem;
+	}
+	.btn {
+		display: inline-block;
+		padding: 0.55rem 1.2rem;
+		border-radius: 999px;
+		border: 1px solid var(--line-strong);
+		text-decoration: none;
+		font-size: 0.95rem;
+	}
+	.btn.primary {
+		background: var(--accent);
+		color: var(--bg-deep);
+		border-color: var(--accent);
+		font-weight: 700;
+	}
+	.btn.primary:hover {
+		color: var(--bg-deep);
+		filter: brightness(1.08);
+	}
+	.now {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: grid;
+		gap: 0.6rem;
+	}
+	.now li {
+		display: flex;
+		gap: 0.75rem;
+		color: var(--muted);
+	}
+	.posts {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.posts a {
+		display: flex;
+		gap: 1.25rem;
+		padding: 0.7rem 0;
+		text-decoration: none;
+		border-bottom: 1px dashed var(--line);
+	}
+	.posts .date {
+		color: var(--faint);
+		font-size: 0.85rem;
+		flex-shrink: 0;
+		padding-top: 0.15rem;
+	}
+	.posts .ext {
+		color: var(--faint);
+	}
+	.topics {
+		display: grid;
+		gap: 1rem;
+		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	}
+	.topic {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		gap: 0.2rem 0.6rem;
+		align-items: center;
+	}
+	.topic .label {
+		font-weight: 700;
+	}
+	.topic .count {
+		font-size: 0.8rem;
+		color: var(--accent);
+	}
+	.topic .tdesc {
+		grid-column: 1 / -1;
+		font-size: 0.85rem;
+		color: var(--muted);
+		line-height: 1.6;
+	}
+	.legend {
+		font-size: 0.85rem;
+		margin-top: 1rem;
+	}
+	@media (max-width: 600px) {
+		.posts a {
+			flex-direction: column;
+			gap: 0.1rem;
+		}
+	}
+</style>

@@ -1,0 +1,114 @@
+[
+	{
+		"file": "AI應用規劃師",
+		"slug": "ipas-ai-application-planner",
+		"title": "iPas AI 應用規劃師",
+		"description": "AI 應用規劃師證照的課程筆記：從認識 AI、將問題函數化，到各種機器學習演算法與工業 4.0。",
+		"topic": "ai",
+		"status": "evergreen",
+		"tags": ["證照", "機器學習"],
+		"featured": true
+	},
+	{
+		"file": "李弘毅 生成式AI導論 2024",
+		"slug": "hung-yi-lee-generative-ai-2024",
+		"title": "李宏毅 生成式 AI 導論 2024",
+		"description": "跟著李宏毅老師的課程，從 AI 歷史、生成式 AI 的定義，到 ChatGPT 為什麼也是一個函式。",
+		"topic": "ai",
+		"status": "budding",
+		"tags": ["生成式AI", "課程筆記"],
+		"featured": true
+	},
+	{
+		"file": "大型語言模型實作初階班",
+		"slug": "llm-workshop-basic",
+		"title": "大型語言模型實作初階班",
+		"description": "生成式 AI 的主要應用、市面上的大型語言模型，以及自訂 ChatGPT、Copilot、Claude、Gemini 等工具的實作練習。",
+		"topic": "ai",
+		"status": "budding",
+		"tags": ["LLM", "實作"]
+	},
+	{
+		"file": "AI TRiSM",
+		"slug": "ai-trism",
+		"title": "AI TRiSM：AI 信任、風險與安全管理",
+		"description": "整理 Gartner 對 AI TRiSM 的定義與四大支柱、為什麼它成為趨勢，以及 AI RMF、SIEM、GRC 等實踐方式。",
+		"topic": "ai-governance",
+		"status": "budding",
+		"tags": ["AI治理", "Gartner"],
+		"featured": true
+	},
+	{
+		"file": "AI Impact Assessment (論文)",
+		"slug": "ai-impact-assessment",
+		"title": "AI 衝擊評估（碩士論文筆記）",
+		"description": "碩士論文研究過程的紀錄：ALTAI 可信任 AI 評估清單、ISO 42005 名詞定義、公平性、重新識別風險與 SHAP 可解釋性。",
+		"topic": "ai-governance",
+		"status": "budding",
+		"tags": ["論文", "可信任AI", "ISO 42005"]
+	},
+	{
+		"file": "#智慧資安：AI崛起與重塑資安防禦",
+		"slug": "ai-driven-cybersecurity",
+		"title": "智慧資安：AI 崛起與重塑資安防禦",
+		"description": "可信任 AI 的全球趨勢、EU AI Act 與台灣規範發展、AI 的攻擊方式與測試方法，以及 NIST CSF 資安成熟度。",
+		"topic": "ai-governance",
+		"status": "budding",
+		"tags": ["EU AI Act", "NIST CSF"]
+	},
+	{
+		"file": "re-identification 重新識別風險",
+		"slug": "re-identification-risk",
+		"title": "重新識別風險（Re-identification Risk）",
+		"description": "去識別化資料的兩種重新識別風險模型：檢察官風險（Prosecutor risk）與記者風險（Journalist risk）。",
+		"topic": "ai-governance",
+		"status": "seedling",
+		"tags": ["隱私", "去識別化"]
+	},
+	{
+		"file": "iPas資訊安全初級證照筆記",
+		"slug": "ipas-information-security-basic",
+		"title": "iPas 資訊安全工程師（初級）證照筆記",
+		"description": "iPas 資安初級的考試科目與佔比，以及資訊安全管理概論、資訊安全技術概論的重點整理。",
+		"topic": "security",
+		"status": "evergreen",
+		"tags": ["證照", "資安管理"],
+		"featured": true
+	},
+	{
+		"file": "人工智慧跨域資安之應用",
+		"slug": "ai-cross-domain-security",
+		"title": "人工智慧跨域資安之應用（課堂筆記）",
+		"description": "碩士課程的每週筆記：資安 CIA、IT 基礎設施、Wireshark 封包分析、網路診斷指令與 DoS 攻擊。",
+		"topic": "security",
+		"status": "budding",
+		"tags": ["課程筆記", "網路安全"]
+	},
+	{
+		"file": "零信任",
+		"slug": "zero-trust",
+		"title": "零信任與網路安全管理",
+		"description": "Injection 攻擊介紹、Palo Alto 在醫療場域的應用，以及用 Kipling Method（5W1H）建構零信任規則。",
+		"topic": "security",
+		"status": "seedling",
+		"tags": ["零信任"]
+	},
+	{
+		"file": "git tutorial",
+		"slug": "git-tutorial",
+		"title": "Git 入門筆記",
+		"description": "從 status、add、commit、log 開始，到修改提交紀錄、.gitignore 寫法與追查程式碼作者。",
+		"topic": "dev",
+		"status": "budding",
+		"tags": ["Git"]
+	},
+	{
+		"file": "Maven筆記",
+		"slug": "maven-notes",
+		"title": "Maven 筆記",
+		"description": "Java 專案建置工具 Maven 的完整學習筆記。",
+		"topic": "dev",
+		"status": "evergreen",
+		"tags": ["Java", "Maven"]
+	}
+]

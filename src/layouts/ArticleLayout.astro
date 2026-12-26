@@ -1,0 +1,197 @@
+---
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+	title: string;
+	description: string;
+	headings?: MarkdownHeading[];
+	backHref: string;
+	backLabel: string;
+}
+
+const { title, description, headings = [], backHref, backLabel } = Astro.props;
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const showToc = toc.length >= 3;
+---
+
+<BaseLayout title={title} description={description} wide>
+	<div class:list={['layout', { 'has-toc': showToc }]}>
+		<article>
+			<a href={backHref} class="back mono">← {backLabel}</a>
+			<header class="article-head">
+				<h1>{title}</h1>
+				<p class="desc">{description}</p>
+				<div class="meta"><slot name="meta" /></div>
+			</header>
+			{
+				showToc && (
+					<details class="toc-mobile">
+						<summary>目錄</summary>
+						<ul>
+							{toc.map((h) => (
+								<li class={`d${h.depth}`}>
+									<a href={`#${h.slug}`}>{h.text}</a>
+								</li>
+							))}
+						</ul>
+					</details>
+				)
+			}
+			<div class="prose">
+				<slot />
+			</div>
+			<slot name="after" />
+		</article>
+		{
+			showToc && (
+				<aside class="toc" aria-label="目錄">
+					<p class="toc-title mono">// 目錄</p>
+					<ul>
+						{toc.map((h) => (
+							<li class={`d${h.depth}`}>
+								<a href={`#${h.slug}`} data-slug={h.slug}>
+									{h.text}
+								</a>
+							</li>
+						))}
+					</ul>
+				</aside>
+			)
+		}
+	</div>
+</BaseLayout>
+
+<script>
+	const links = document.querySelectorAll<HTMLAnchorElement>('.toc a[data-slug]');
+	if (links.length) {
+		const map = new Map<string, HTMLAnchorElement>();
+		links.forEach((a) => map.set(a.dataset.slug!, a));
+		const observer = new IntersectionObserver(
+			(entries) => {
+				entries.forEach((entry) => {
+					if (entry.isIntersecting) {
+						links.forEach((a) => a.classList.remove('current'));
+						map.get(entry.target.id)?.classList.add('current');
+					}
+				});
+			},
+			{ rootMargin: '-80px 0px -70% 0px' },
+		);
+		map.forEach((_, id) => {
+			const el = document.getElementById(id);
+			if (el) observer.observe(el);
+		});
+	}
+</script>
+
+<style>
+	.layout {
+		max-width: var(--max);
+		margin: 0 auto;
+	}
+	@media (min-width: 1080px) {
+		.layout.has-toc {
+			max-width: none;
+			display: grid;
+			grid-template-columns: minmax(0, var(--max)) 260px;
+			gap: 3.5rem;
+			justify-content: center;
+		}
+		.toc-mobile {
+			display: none;
+		}
+	}
+	.back {
+		display: inline-block;
+		font-size: 0.85rem;
+		color: var(--faint);
+		text-decoration: none;
+		margin-bottom: 1.5rem;
+	}
+	.back:hover {
+		color: var(--accent);
+	}
+	.article-head {
+		margin-bottom: 2rem;
+		padding-bottom: 1.5rem;
+		border-bottom: 1px solid var(--line);
+	}
+	.desc {
+		color: var(--muted);
+		margin: 0 0 1rem;
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+		font-size: 0.85rem;
+		color: var(--faint);
+	}
+	.toc {
+		display: none;
+	}
+	@media (min-width: 1080px) {
+		.toc {
+			display: block;
+			position: sticky;
+			top: 88px;
+			align-self: start;
+			max-height: calc(100vh - 110px);
+			overflow-y: auto;
+			padding-left: 1rem;
+			border-left: 1px solid var(--line);
+		}
+	}
+	.toc-title {
+		font-size: 0.8rem;
+		color: var(--accent);
+		margin: 0 0 0.6rem;
+	}
+	.toc ul,
+	.toc-mobile ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.toc li,
+	.toc-mobile li {
+		margin: 0.15rem 0;
+		line-height: 1.5;
+	}
+	.toc li.d3,
+	.toc-mobile li.d3 {
+		padding-left: 0.9rem;
+	}
+	.toc a,
+	.toc-mobile a {
+		display: block;
+		font-size: 0.84rem;
+		color: var(--faint);
+		text-decoration: none;
+		padding: 0.15rem 0;
+	}
+	.toc a:hover,
+	.toc-mobile a:hover {
+		color: var(--text);
+	}
+	.toc a.current {
+		color: var(--accent);
+	}
+	.toc-mobile {
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		padding: 0.6rem 1rem;
+		margin-bottom: 2rem;
+	}
+	.toc-mobile summary {
+		cursor: pointer;
+		color: var(--muted);
+		font-size: 0.9rem;
+	}
+	.toc-mobile ul {
+		margin-top: 0.6rem;
+	}
+</style>

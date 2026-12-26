@@ -1,26 +1,82 @@
 ---
 import { getCollection } from 'astro:content';
-import NoteCard from '../../components/NoteCard.astro';
-import { STATUS_KEYS, STATUSES, TOPIC_KEYS, TOPICS } from '../../consts';
+import FormattedDate from '../../components/FormattedDate.astro';
+import StatusBadge from '../../components/StatusBadge.astro';
+import {
+	LINKS,
+	readingMinutes,
+	STATUS_KEYS,
+	STATUSES,
+	TOPIC_KEYS,
+	TOPICS,
+	type StatusKey,
+	type TopicKey,
+} from '../../consts';
+import { mediumPosts } from '../../data/medium';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
+interface UnifiedNote {
+	title: string;
+	description: string;
+	topic: TopicKey;
+	status: StatusKey;
+	href: string;
+	external: boolean;
+	meta: string;
+	pubDate?: Date;
+}
+
 const statusOrder = { evergreen: 0, budding: 1, seedling: 2 } as const;
-const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
-	(a, b) =>
-		statusOrder[a.data.status] - statusOrder[b.data.status] ||
-		a.data.title.localeCompare(b.data.title, 'zh-Hant'),
+
+const localNotes: UnifiedNote[] = (await getCollection('notes', ({ data }) => !data.draft)).map(
+	(n) => ({
+		title: n.data.title,
+		description: n.data.description,
+		topic: n.data.topic,
+		status: n.data.status,
+		href: `/notes/${n.id}/`,
+		external: false,
+		meta: `約 ${readingMinutes(n.body)} 分鐘`,
+		pubDate: n.data.updated,
+	}),
 );
+
+const externalNotes: UnifiedNote[] = mediumPosts.map((p) => ({
+	title: p.title,
+	description: p.description,
+	topic: 'essay',
+	status: 'evergreen',
+	href: p.url,
+	external: true,
+	meta: 'Medium ↗',
+	pubDate: p.pubDate,
+}));
+
+const notes = [...externalNotes, ...localNotes].sort((a, b) => {
+	if (a.pubDate && b.pubDate) return b.pubDate.valueOf() - a.pubDate.valueOf();
+	if (a.pubDate) return -1;
+	if (b.pubDate) return 1;
+	return statusOrder[a.status] - statusOrder[b.status] || a.title.localeCompare(b.title, 'zh-Hant');
+});
 ---
 
-<BaseLayout title="筆記" description="Rita 的數位花園：AI、AI 治理、資訊安全與後端開發的學習筆記。" wide>
+<BaseLayout title="筆記" description="Rita 的數位花園：觀點心得、AI、AI 治理、資訊安全與後端開發筆記。" wide>
 	<header class="page-head">
 		<p class="eyebrow">$ ls ~/notes</p>
 		<h1>筆記</h1>
 		<p>
-			我的數位花園。這些筆記從 HackMD 搬來，每篇都標示成熟度：
+			我「釋放記憶體」的地方。每篇筆記都標示整理程度：
 			{STATUS_KEYS.map((k) => <span class="nowrap">{STATUSES[k].icon} {STATUSES[k].label}（{STATUSES[k].desc}）　</span>)}
 		</p>
 	</header>
+
+	{
+		mediumPosts.length > 0 && (
+			<p class="notice">
+				📦 部分筆記正從 <a href={LINKS.medium} target="_blank" rel="noopener">Medium</a> 搬家中，標有 <code>Medium ↗</code> 的卡片目前會連回 Medium。
+			</p>
+		)
+	}
 
 	<div class="filters" role="group" aria-label="篩選筆記">
 		<div class="row">
@@ -50,7 +106,32 @@ const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
 	<p class="count faint mono" aria-live="polite"><span id="shown">{notes.length}</span> / {notes.length} 篇</p>
 
 	<div class="grid" id="notes">
-		{notes.map((note) => <NoteCard note={note} />)}
+		{
+			notes.map((n) => {
+				const topic = TOPICS[n.topic];
+				return (
+					<a
+						href={n.href}
+						target={n.external ? '_blank' : undefined}
+						rel={n.external ? 'noopener' : undefined}
+						class="card note-card"
+						data-topic={n.topic}
+						data-status={n.status}
+					>
+						<div class="meta">
+							<span class="topic">{topic.icon} {topic.label}</span>
+							<StatusBadge status={n.status} />
+						</div>
+						<h3>{n.title}</h3>
+						<p>{n.description}</p>
+						<div class="foot mono">
+							<span>{n.pubDate ? <FormattedDate date={n.pubDate} /> : ''}</span>
+							<span>{n.meta}</span>
+						</div>
+					</a>
+				);
+			})
+		}
 	</div>
 	<p id="empty" class="muted" hidden>這個組合還沒有筆記，換個條件看看吧 🌱</p>
 </BaseLayout>
@@ -100,6 +181,23 @@ const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
 	.nowrap {
 		white-space: nowrap;
 	}
+	.notice {
+		background: var(--surface);
+		border: 1px dashed var(--line-strong);
+		border-radius: var(--radius);
+		padding: 0.75rem 1.1rem;
+		margin: 0 0 1.4rem;
+		font-size: 0.9rem;
+		color: var(--muted);
+	}
+	.notice a {
+		color: var(--accent);
+	}
+	.notice code {
+		font-family: var(--font-mono);
+		font-size: 0.82em;
+		color: var(--faint);
+	}
 	.filters {
 		display: grid;
 		gap: 0.6rem;
@@ -140,7 +238,45 @@ const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
 		font-size: 0.8rem;
 		margin: 0 0 1rem;
 	}
+	.grid {
+		grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+	}
 	.grid :global([hidden]) {
 		display: none;
+	}
+	.note-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		height: 100%;
+	}
+	.meta {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.topic {
+		font-size: 0.8rem;
+		color: var(--faint);
+	}
+	.note-card h3 {
+		font-size: 1.05rem;
+		margin: 0.2rem 0 0;
+		line-height: 1.5;
+	}
+	.note-card p {
+		margin: 0;
+		font-size: 0.88rem;
+		color: var(--muted);
+		line-height: 1.65;
+		flex: 1;
+	}
+	.foot {
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.75rem;
+		color: var(--faint);
+		margin-top: 0.2rem;
 	}
 </style>

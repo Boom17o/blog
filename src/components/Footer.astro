@@ -1,19 +1,20 @@
 ---
 import { LINKS } from '../consts';
-const year = new Date().getFullYear();
 ---
 
 <footer>
 	<div class="inner">
 		<p class="sign mono">$ echo "釋放記憶體，內化成養分" <span class="cursor" aria-hidden="true">▍</span></p>
 		<p class="links">
+			<a href={LINKS.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+			<span aria-hidden="true">·</span>
 			<a href={LINKS.medium} target="_blank" rel="noopener">Medium</a>
 			<span aria-hidden="true">·</span>
 			<a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>
 			<span aria-hidden="true">·</span>
 			<a href="/rss.xml">RSS</a>
 		</p>
-		<p class="copy">&copy; {year} Rita（Boom）</p>
+		<p class="copy">Rita（Boom）</p>
 	</div>
 </footer>
 

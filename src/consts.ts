@@ -10,12 +10,18 @@ export const PEN_NAME = 'Boom';
 export const LINKS = {
 	medium: 'https://boomengineer.medium.com/',
 	github: 'https://github.com/Boom17o',
+	linkedin: 'https://www.linkedin.com/in/rita-li-6b16621b8',
 };
 
-export const TOPIC_KEYS = ['ai', 'ai-governance', 'security', 'dev'] as const;
+export const TOPIC_KEYS = ['essay', 'ai', 'ai-governance', 'security', 'dev'] as const;
 export type TopicKey = (typeof TOPIC_KEYS)[number];
 
 export const TOPICS: Record<TopicKey, { label: string; icon: string; desc: string }> = {
+	essay: {
+		label: '觀點與心得',
+		icon: '✍️',
+		desc: 'AI 觀察、讀書筆記與一路走來的思考',
+	},
 	ai: {
 		label: 'AI 與機器學習',
 		icon: '🤖',

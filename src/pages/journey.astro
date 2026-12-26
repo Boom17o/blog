@@ -36,9 +36,19 @@ const legend = [
 					<p class="date mono">{item.date}</p>
 					<h2>{item.title}</h2>
 					<p class="desc">{item.desc}</p>
+					{item.highlights && item.highlights.length > 0 && (
+						<ul class="highlights">
+							{item.highlights.map((h) => <li>{h}</li>)}
+						</ul>
+					)}
 					{item.link && linkOk(item.link.href) && (
-						<a href={item.link.href} class="more">
-							{item.link.label} →
+						<a
+							href={item.link.href}
+							class="more"
+							target={item.link.external ? '_blank' : undefined}
+							rel={item.link.external ? 'noopener' : undefined}
+						>
+							{item.link.label} {item.link.external ? '↗' : '→'}
 						</a>
 					)}
 				</li>
@@ -110,6 +120,18 @@ const legend = [
 		color: var(--muted);
 		margin: 0;
 		font-size: 0.95rem;
+	}
+	.highlights {
+		margin: 0.55rem 0 0;
+		padding-left: 1.2rem;
+		color: var(--muted);
+		font-size: 0.9rem;
+	}
+	.highlights li {
+		margin: 0.15rem 0;
+	}
+	.highlights li::marker {
+		color: var(--leaf);
 	}
 	.more {
 		display: inline-block;

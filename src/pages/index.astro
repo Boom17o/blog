@@ -1,97 +1,143 @@
 ---
 import { getCollection } from 'astro:content';
 import FormattedDate from '../components/FormattedDate.astro';
-import NoteCard from '../components/NoteCard.astro';
-import { STATUSES, TOPIC_KEYS, TOPICS } from '../consts';
+import StatusBadge from '../components/StatusBadge.astro';
+import { LINKS, readingMinutes, STATUSES, TOPIC_KEYS, TOPICS } from '../consts';
 import { mediumPosts } from '../data/medium';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort((a, b) =>
+const localNotes = (await getCollection('notes', ({ data }) => !data.draft)).sort((a, b) =>
 	a.data.title.localeCompare(b.data.title, 'zh-Hant'),
 );
+
+const totalNotes = localNotes.length + mediumPosts.length;
+
+const recentEssays = [...mediumPosts]
+	.sort((a, b) => b.pubDate.valueOf() - a.pubDate.valueOf())
+	.slice(0, 3);
+
 const statusOrder = { evergreen: 0, budding: 1, seedling: 2 } as const;
-const featured = [...notes]
+const featuredLocal = [...localNotes]
 	.sort(
 		(a, b) =>
 			Number(b.data.featured) - Number(a.data.featured) ||
 			statusOrder[a.data.status] - statusOrder[b.data.status],
 	)
-	.slice(0, 4);
-
-const writing = (await getCollection('writing', ({ data }) => !data.draft))
-	.map((p) => ({ title: p.data.title, description: p.data.description, pubDate: p.data.pubDate, url: `/writing/${p.id}/`, external: false }))
-	.concat(mediumPosts.map((p) => ({ ...p, external: true })))
-	.sort((a, b) => b.pubDate.valueOf() - a.pubDate.valueOf())
 	.slice(0, 3);
+
+const featured = [
+	...recentEssays.map((p) => ({
+		title: p.title,
+		description: p.description,
+		topic: 'essay' as const,
+		status: 'evergreen' as const,
+		href: p.url,
+		external: true,
+		date: p.pubDate,
+		meta: 'Medium ↗',
+	})),
+	...featuredLocal.map((n) => ({
+		title: n.data.title,
+		description: n.data.description,
+		topic: n.data.topic,
+		status: n.data.status,
+		href: `/notes/${n.id}/`,
+		external: false,
+		date: n.data.updated,
+		meta: `約 ${readingMinutes(n.body)} 分鐘`,
+	})),
+];
 
 const topicCounts = TOPIC_KEYS.map((key) => ({
 	key,
 	...TOPICS[key],
-	count: notes.filter((n) => n.data.topic === key).length,
+	count:
+		key === 'essay'
+			? mediumPosts.length
+			: localNotes.filter((n) => n.data.topic === key).length,
 }));
 
 const now = [
-	{ icon: '🏦', text: '在金融業擔任 AI Copilot 推廣窗口，陪同事把 AI 用進日常工作' },
-	{ icon: '🛡️', text: '持續關注 AI 風險、可信任 AI 與 AI 治理框架' },
-	{ icon: '🧠', text: '學習大型語言模型的實際應用，並把筆記整理搬家到這裡' },
+	{ icon: '🏦', text: '在富邦金控擔任 AI Copilot 推廣窗口' },
+	{ icon: '🐧', text: '維運 Splunk 系統，熟悉 Linux 環境' },
+	{ icon: '🛡️', text: '持續關注 AI 風險與 AI 治理框架' },
+	{ icon: '🧠', text: '整理 HackMD 與 Medium 筆記搬家到這裡' },
 ];
 ---
 
-<BaseLayout>
+<BaseLayout wide>
 	<section class="hero">
-		<p class="eyebrow">$ whoami</p>
-		<h1>嗨，我是 Rita <span class="wave" aria-hidden="true">👋</span></h1>
-		<p class="lead">
-			也是 Medium 上的 <strong>Boom</strong>。從 Java 後端一路走到 <mark>AI 資安</mark>與 <mark>AI 治理</mark>，現在在金融業推廣 AI。
-		</p>
-		<p class="lead muted">
-			這裡是我「釋放記憶體」的地方：把學過的東西寫下來，再慢慢<strong>內化</strong>成自己的養分。
-		</p>
-		<div class="cta">
-			<a href="/notes/" class="btn primary">逛逛筆記 →</a>
-			<a href="/about/" class="btn">認識我</a>
+		<div class="hero-main">
+			<p class="eyebrow">$ whoami</p>
+			<h1>嗨，我是 Rita <span class="wave" aria-hidden="true">👋</span></h1>
+			<p class="lead">
+				也是 Medium 上的 <strong>Boom</strong>。從 Java 後端一路走到{' '}
+				<mark>AI 資安</mark>與 <mark>AI 治理</mark>，現在在金融業推廣 AI。
+			</p>
+			<p class="lead muted">
+				這裡用來「釋放記憶體」，把學過的東西慢慢<strong>內化</strong>成養分。
+			</p>
+			<div class="cta">
+				<a href="/notes/" class="btn primary">逛逛筆記 →</a>
+				<a href="/about/" class="btn">認識我</a>
+			</div>
 		</div>
-	</section>
 
-	<section class="section">
-		<div class="section-head">
-			<h2>🔭 最近在忙</h2>
-			<a href="/journey/">看完整旅程 →</a>
-		</div>
-		<ul class="now">
-			{now.map((item) => <li><span aria-hidden="true">{item.icon}</span>{item.text}</li>)}
-		</ul>
-	</section>
-
-	<section class="section">
-		<div class="section-head">
-			<h2>✍️ 最新文章</h2>
-			<a href="/writing/">所有文章 →</a>
-		</div>
-		<ul class="posts">
-			{
-				writing.map((p) => (
-					<li>
-						<a href={p.url} target={p.external ? '_blank' : undefined} rel={p.external ? 'noopener' : undefined}>
-							<span class="date"><FormattedDate date={p.pubDate} /></span>
-							<span class="title">
-								{p.title}
-								{p.external && <span class="ext"> ↗</span>}
-							</span>
-						</a>
-					</li>
-				))
-			}
-		</ul>
+		<aside class="hero-card" aria-label="最近在忙">
+			<div class="card-head">
+				<span class="mono">status.now</span>
+				<a href="/journey/">完整旅程 →</a>
+			</div>
+			<ul class="now">
+				{now.map((item) => <li><span aria-hidden="true">{item.icon}</span>{item.text}</li>)}
+			</ul>
+			<div class="stats">
+				<div>
+					<span class="num mono">{totalNotes}</span>
+					<span class="lbl">篇筆記</span>
+				</div>
+				<div>
+					<span class="num mono">{TOPIC_KEYS.length}</span>
+					<span class="lbl">個主題</span>
+				</div>
+				<div>
+					<span class="num mono">3</span>
+					<span class="lbl">張證照</span>
+				</div>
+			</div>
+		</aside>
 	</section>
 
 	<section class="section">
 		<div class="section-head">
 			<h2>🌳 精選筆記</h2>
-			<a href="/notes/">全部 {notes.length} 篇筆記 →</a>
+			<a href="/notes/">全部 {totalNotes} 篇 →</a>
 		</div>
-		<div class="grid">
-			{featured.map((note) => <NoteCard note={note} />)}
+		<div class="notes-grid">
+			{
+				featured.map((item) => {
+					const topic = TOPICS[item.topic];
+					return (
+						<a
+							class="card note-card"
+							href={item.href}
+							target={item.external ? '_blank' : undefined}
+							rel={item.external ? 'noopener' : undefined}
+						>
+							<div class="meta">
+								<span class="topic">{topic.icon} {topic.label}</span>
+								<StatusBadge status={item.status} />
+							</div>
+							<h3>{item.title}</h3>
+							<p>{item.description}</p>
+							<div class="foot mono">
+								<span>{item.date ? <FormattedDate date={item.date} /> : ''}</span>
+								<span>{item.meta}</span>
+							</div>
+						</a>
+					);
+				})
+			}
 		</div>
 	</section>
 
@@ -113,16 +159,22 @@ const now = [
 		</div>
 		<p class="legend faint">
 			筆記成熟度：{Object.values(STATUSES).map((s) => <span>{s.icon} {s.label}　</span>)}
+			<span class="sep">·</span>
+			<a href={LINKS.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
 		</p>
 	</section>
 </BaseLayout>
 
 <style>
 	.hero {
-		padding: 2rem 0 0.5rem;
+		display: grid;
+		grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.95fr);
+		gap: 2.5rem;
+		align-items: center;
+		padding: 1.5rem 0 0.5rem;
 	}
 	.hero h1 {
-		font-size: clamp(2.1rem, 6vw, 3rem);
+		font-size: clamp(2.2rem, 5vw, 3.1rem);
 		margin-bottom: 1rem;
 	}
 	.wave {
@@ -138,23 +190,26 @@ const now = [
 		50% { transform: rotate(10deg); }
 	}
 	.lead {
-		font-size: 1.12rem;
+		font-size: 1.08rem;
 		margin: 0 0 0.8rem;
-		max-width: 38em;
+		line-height: 1.85;
 	}
 	mark {
-		background: linear-gradient(transparent 60%, rgba(242, 193, 78, 0.35) 60%);
+		background: linear-gradient(transparent 58%, rgba(242, 193, 78, 0.35) 58%);
 		color: inherit;
-		padding: 0 0.1em;
+		padding: 0 0.14em;
+		margin: 0 0.08em;
+		white-space: nowrap;
 	}
 	.cta {
 		display: flex;
-		gap: 0.75rem;
-		margin-top: 1.75rem;
+		flex-wrap: wrap;
+		gap: 0.7rem;
+		margin-top: 1.6rem;
 	}
 	.btn {
 		display: inline-block;
-		padding: 0.55rem 1.2rem;
+		padding: 0.55rem 1.25rem;
 		border-radius: 999px;
 		border: 1px solid var(--line-strong);
 		text-decoration: none;
@@ -170,43 +225,112 @@ const now = [
 		color: var(--bg-deep);
 		filter: brightness(1.08);
 	}
+
+	.hero-card {
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		padding: 1.25rem 1.4rem;
+	}
+	.card-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding-bottom: 0.7rem;
+		margin-bottom: 0.9rem;
+		border-bottom: 1px solid var(--line);
+		font-size: 0.82rem;
+	}
+	.card-head .mono {
+		color: var(--accent);
+	}
+	.card-head a {
+		color: var(--muted);
+		text-decoration: none;
+	}
+	.card-head a:hover {
+		color: var(--accent);
+	}
 	.now {
 		list-style: none;
 		padding: 0;
 		margin: 0;
 		display: grid;
-		gap: 0.6rem;
+		gap: 0.55rem;
+		font-size: 0.92rem;
 	}
 	.now li {
 		display: flex;
-		gap: 0.75rem;
+		gap: 0.65rem;
 		color: var(--muted);
+		line-height: 1.55;
 	}
-	.posts {
-		list-style: none;
-		padding: 0;
-		margin: 0;
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.5rem;
+		margin-top: 1.15rem;
+		padding-top: 0.95rem;
+		border-top: 1px dashed var(--line);
+		text-align: center;
 	}
-	.posts a {
+	.stats .num {
+		display: block;
+		font-size: 1.25rem;
+		font-weight: 700;
+		color: var(--text);
+		line-height: 1.2;
+	}
+	.stats .lbl {
+		font-size: 0.76rem;
+		color: var(--faint);
+	}
+
+	.notes-grid {
+		display: grid;
+		gap: 1rem;
+		grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+	}
+	.note-card {
 		display: flex;
-		gap: 1.25rem;
-		padding: 0.7rem 0;
-		text-decoration: none;
-		border-bottom: 1px dashed var(--line);
+		flex-direction: column;
+		gap: 0.5rem;
+		height: 100%;
 	}
-	.posts .date {
+	.meta {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.topic {
+		font-size: 0.8rem;
 		color: var(--faint);
-		font-size: 0.85rem;
-		flex-shrink: 0;
-		padding-top: 0.15rem;
 	}
-	.posts .ext {
+	.note-card h3 {
+		font-size: 1.05rem;
+		margin: 0.2rem 0 0;
+		line-height: 1.5;
+	}
+	.note-card p {
+		font-size: 0.88rem;
+		color: var(--muted);
+		margin: 0;
+		line-height: 1.65;
+		flex: 1;
+	}
+	.foot {
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.75rem;
 		color: var(--faint);
+		margin-top: 0.2rem;
 	}
+
 	.topics {
 		display: grid;
 		gap: 1rem;
-		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 	}
 	.topic {
 		display: grid;
@@ -231,10 +355,22 @@ const now = [
 		font-size: 0.85rem;
 		margin-top: 1rem;
 	}
-	@media (max-width: 600px) {
-		.posts a {
-			flex-direction: column;
-			gap: 0.1rem;
+	.legend a {
+		color: var(--muted);
+		text-decoration: none;
+	}
+	.legend a:hover {
+		color: var(--accent);
+	}
+	.sep {
+		margin: 0 0.5rem;
+	}
+
+	@media (max-width: 860px) {
+		.hero {
+			grid-template-columns: 1fr;
+			gap: 1.5rem;
+			padding-top: 0.5rem;
 		}
 	}
 </style>

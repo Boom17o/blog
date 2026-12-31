@@ -1,15 +1,9 @@
 ---
 import { getCollection } from 'astro:content';
-import FormattedDate from '../../components/FormattedDate.astro';
-import StatusBadge from '../../components/StatusBadge.astro';
 import {
-	LINKS,
 	readingMinutes,
-	STATUS_KEYS,
-	STATUSES,
 	TOPIC_KEYS,
 	TOPICS,
-	type StatusKey,
 	type TopicKey,
 } from '../../consts';
 import { mediumPosts } from '../../data/medium';
@@ -19,25 +13,39 @@ interface UnifiedNote {
 	title: string;
 	description: string;
 	topic: TopicKey;
-	status: StatusKey;
 	href: string;
 	external: boolean;
 	meta: string;
 	pubDate?: Date;
+	cover?: string;
 }
 
-const statusOrder = { evergreen: 0, budding: 1, seedling: 2 } as const;
+const mediumCovers: Record<string, string> = {
+	e826546ed862: 'https://cdn-images-1.medium.com/max/800/1*TO4AO-YrIgZ-jXfjgbfS1w.jpeg',
+	'90424f1aaf47': 'https://cdn-images-1.medium.com/max/800/1*AdZqUyDv3BX-ssebX2Jpsw.jpeg',
+	'6aacbae9dec3': 'https://cdn-images-1.medium.com/max/800/1*qMCpsMtcL9JAMcpuGsmz5A.png',
+};
+
+function extractFirstImage(body = ''): string | undefined {
+	const m = body.match(/!\[[^\]]*\]\(([^)\s]+)\)/);
+	return m ? m[1] : undefined;
+}
+
+function findMediumCover(url: string): string | undefined {
+	const id = url.match(/-([0-9a-f]{8,})$/i)?.[1];
+	return id ? mediumCovers[id] : undefined;
+}
 
 const localNotes: UnifiedNote[] = (await getCollection('notes', ({ data }) => !data.draft)).map(
 	(n) => ({
 		title: n.data.title,
 		description: n.data.description,
 		topic: n.data.topic,
-		status: n.data.status,
 		href: `/notes/${n.id}/`,
 		external: false,
-		meta: `約 ${readingMinutes(n.body)} 分鐘`,
+		meta: `${readingMinutes(n.body)} min`,
 		pubDate: n.data.updated,
+		cover: extractFirstImage(n.body),
 	}),
 );
 
@@ -45,238 +53,454 @@ const externalNotes: UnifiedNote[] = mediumPosts.map((p) => ({
 	title: p.title,
 	description: p.description,
 	topic: 'essay',
-	status: 'evergreen',
 	href: p.url,
 	external: true,
-	meta: 'Medium ↗',
+	meta: 'medium ↗',
 	pubDate: p.pubDate,
+	cover: findMediumCover(p.url),
 }));
 
 const notes = [...externalNotes, ...localNotes].sort((a, b) => {
 	if (a.pubDate && b.pubDate) return b.pubDate.valueOf() - a.pubDate.valueOf();
 	if (a.pubDate) return -1;
 	if (b.pubDate) return 1;
-	return statusOrder[a.status] - statusOrder[b.status] || a.title.localeCompare(b.title, 'zh-Hant');
+	return a.title.localeCompare(b.title, 'zh-Hant');
+});
+
+const formatISO = (d?: Date) => {
+	if (!d) return '—';
+	const y = d.getFullYear();
+	const m = String(d.getMonth() + 1).padStart(2, '0');
+	const day = String(d.getDate()).padStart(2, '0');
+	return `${y}-${m}-${day}`;
+};
+
+const formatMD = (d?: Date) => {
+	if (!d) return '—';
+	const m = String(d.getMonth() + 1).padStart(2, '0');
+	const day = String(d.getDate()).padStart(2, '0');
+	return `${m}-${day}`;
+};
+
+const groupedByYear: Array<{ year: string; items: UnifiedNote[] }> = [];
+const yearMap = new Map<string, UnifiedNote[]>();
+for (const n of notes) {
+	const key = n.pubDate ? String(n.pubDate.getFullYear()) : '未壓日期';
+	const list = yearMap.get(key) ?? [];
+	list.push(n);
+	yearMap.set(key, list);
+}
+for (const [year, items] of yearMap) {
+	groupedByYear.push({ year, items });
+}
+groupedByYear.sort((a, b) => {
+	if (a.year === '未壓日期') return 1;
+	if (b.year === '未壓日期') return -1;
+	return Number(b.year) - Number(a.year);
 });
 ---
 
-<BaseLayout title="筆記" description="Rita 的數位花園：觀點心得、AI、AI 治理、資訊安全與後端開發筆記。" wide>
+<BaseLayout title="Blog" description="Rita 的部落格與技術筆記：觀點心得、AI、AI 治理、資訊安全與後端開發。" wide>
 	<header class="page-head">
-		<p class="eyebrow">$ ls ~/notes</p>
-		<h1>筆記</h1>
-		<p>
-			我「釋放記憶體」的地方。每篇筆記都標示整理程度：
-			{STATUS_KEYS.map((k) => <span class="nowrap">{STATUSES[k].icon} {STATUSES[k].label}（{STATUSES[k].desc}）　</span>)}
-		</p>
+		<p class="eyebrow">✦ /blog</p>
+		<h1>Blog</h1>
+		<p>記錄觀點心得、AI 推廣日常、資訊安全與後端開發筆記。</p>
 	</header>
 
-	{
-		mediumPosts.length > 0 && (
-			<p class="notice">
-				📦 部分筆記正從 <a href={LINKS.medium} target="_blank" rel="noopener">Medium</a> 搬家中，標有 <code>Medium ↗</code> 的卡片目前會連回 Medium。
-			</p>
-		)
-	}
-
-	<div class="filters" role="group" aria-label="篩選筆記">
-		<div class="row">
-			<span class="flabel mono">主題</span>
-			<button type="button" class="f active" data-kind="topic" data-value="all">全部</button>
+	<div class="controls">
+		<div class="tabs mono" role="group" aria-label="篩選主題">
+			<button type="button" class="tab active" data-value="all">全部</button>
 			{
 				TOPIC_KEYS.map((k) => (
-					<button type="button" class="f" data-kind="topic" data-value={k}>
-						{TOPICS[k].icon} {TOPICS[k].label}
+					<button type="button" class="tab" data-value={k}>
+						{TOPICS[k].label}
 					</button>
 				))
 			}
 		</div>
-		<div class="row">
-			<span class="flabel mono">成熟度</span>
-			<button type="button" class="f active" data-kind="status" data-value="all">全部</button>
-			{
-				STATUS_KEYS.map((k) => (
-					<button type="button" class="f" data-kind="status" data-value={k}>
-						{STATUSES[k].icon} {STATUSES[k].label}
-					</button>
-				))
-			}
+
+		<div class="sub-bar mono">
+			<span class="count" aria-live="polite"><span id="shown">{notes.length}</span> 篇</span>
+			<div class="view-toggle" role="group" aria-label="切換檢視模式">
+				<button type="button" class="vt active" data-view="list">文章列表</button>
+				<span class="sep" aria-hidden="true">/</span>
+				<button type="button" class="vt" data-view="timeline">年度紀錄</button>
+			</div>
 		</div>
 	</div>
 
-	<p class="count faint mono" aria-live="polite"><span id="shown">{notes.length}</span> / {notes.length} 篇</p>
-
-	<div class="grid" id="notes">
+	<!-- 預設：安靜好讀的北歐部落格文章流 -->
+	<ul class="stream" id="stream">
 		{
 			notes.map((n) => {
 				const topic = TOPICS[n.topic];
 				return (
-					<a
-						href={n.href}
-						target={n.external ? '_blank' : undefined}
-						rel={n.external ? 'noopener' : undefined}
-						class="card note-card"
-						data-topic={n.topic}
-						data-status={n.status}
-					>
-						<div class="meta">
-							<span class="topic">{topic.icon} {topic.label}</span>
-							<StatusBadge status={n.status} />
-						</div>
-						<h3>{n.title}</h3>
-						<p>{n.description}</p>
-						<div class="foot mono">
-							<span>{n.pubDate ? <FormattedDate date={n.pubDate} /> : ''}</span>
-							<span>{n.meta}</span>
-						</div>
-					</a>
+					<li class="stream-item" data-topic={n.topic}>
+						<a
+							href={n.href}
+							target={n.external ? '_blank' : undefined}
+							rel={n.external ? 'noopener' : undefined}
+							class:list={['post-entry', { 'has-cover': Boolean(n.cover) }]}
+						>
+							<div class="entry-body">
+								<div class="entry-meta mono">
+									<span class="entry-date">{formatISO(n.pubDate)}</span>
+									<span class="entry-tag">[{topic.label}]</span>
+									<span class="entry-time">{n.meta}</span>
+								</div>
+								<h2>{n.title}</h2>
+								<p>{n.description}</p>
+							</div>
+							{n.cover && (
+								<div class="entry-thumb">
+									<img src={n.cover} alt="" loading="lazy" decoding="async" />
+								</div>
+							)}
+						</a>
+					</li>
 				);
 			})
 		}
+	</ul>
+
+	<!-- 切換：精簡年度紀錄時間軸 -->
+	<div class="archive" id="archive" hidden>
+		{
+			groupedByYear.map((group) => (
+				<section class="year-group" data-year={group.year}>
+					<h2 class="year-heading mono">
+						<span>{group.year}</span>
+						<span class="year-count">{group.items.length}</span>
+					</h2>
+					<ul class="archive-list">
+						{group.items.map((n) => {
+							const topic = TOPICS[n.topic];
+							return (
+								<li class="archive-item" data-topic={n.topic}>
+									<a
+										href={n.href}
+										target={n.external ? '_blank' : undefined}
+										rel={n.external ? 'noopener' : undefined}
+										class="archive-row"
+									>
+										<span class="a-date mono">{n.pubDate ? formatMD(n.pubDate) : '—'}</span>
+										<span class="a-title">{n.title}</span>
+										<span class="a-tag mono">[{n.external ? 'Medium ↗' : topic.label}]</span>
+									</a>
+								</li>
+							);
+						})}
+					</ul>
+				</section>
+			))
+		}
 	</div>
-	<p id="empty" class="muted" hidden>這個組合還沒有筆記，換個條件看看吧 🌱</p>
+
+	<p id="empty" class="muted empty" hidden>這個主題目前還沒有文章。</p>
 </BaseLayout>
 
 <script>
-	const state: Record<'topic' | 'status', string> = { topic: 'all', status: 'all' };
-	const buttons = document.querySelectorAll<HTMLButtonElement>('.filters .f');
-	const cards = document.querySelectorAll<HTMLElement>('#notes .note-card');
+	const state: { topic: string; view: 'list' | 'timeline' } = {
+		topic: 'all',
+		view: 'list',
+	};
+	const tabs = document.querySelectorAll<HTMLButtonElement>('.tabs .tab');
+	const viewButtons = document.querySelectorAll<HTMLButtonElement>('.view-toggle .vt');
+	const streamEl = document.getElementById('stream')!;
+	const archiveEl = document.getElementById('archive')!;
+	const streamItems = document.querySelectorAll<HTMLElement>('#stream .stream-item');
+	const archiveItems = document.querySelectorAll<HTMLElement>('#archive .archive-item');
+	const yearGroups = document.querySelectorAll<HTMLElement>('#archive .year-group');
 	const shown = document.getElementById('shown')!;
 	const empty = document.getElementById('empty')!;
 
 	function apply() {
 		let n = 0;
-		cards.forEach((card) => {
-			const ok =
-				(state.topic === 'all' || card.dataset.topic === state.topic) &&
-				(state.status === 'all' || card.dataset.status === state.status);
-			card.hidden = !ok;
+		streamItems.forEach((item) => {
+			const ok = state.topic === 'all' || item.dataset.topic === state.topic;
+			item.hidden = !ok;
 			if (ok) n++;
 		});
+		archiveItems.forEach((item) => {
+			const ok = state.topic === 'all' || item.dataset.topic === state.topic;
+			item.hidden = !ok;
+		});
+		yearGroups.forEach((group) => {
+			const visible = group.querySelectorAll('.archive-item:not([hidden])').length;
+			group.hidden = visible === 0;
+			const countEl = group.querySelector('.year-count');
+			if (countEl) countEl.textContent = String(visible);
+		});
+
+		const isTimeline = state.view === 'timeline';
+		streamEl.hidden = isTimeline || n === 0;
+		archiveEl.hidden = !isTimeline || n === 0;
+
 		shown.textContent = String(n);
 		empty.hidden = n > 0;
-		buttons.forEach((b) => {
-			b.classList.toggle('active', state[b.dataset.kind as 'topic' | 'status'] === b.dataset.value);
+		tabs.forEach((b) => b.classList.toggle('active', state.topic === b.dataset.value));
+		viewButtons.forEach((b) => {
+			const active = b.dataset.view === state.view;
+			b.classList.toggle('active', active);
+			b.setAttribute('aria-pressed', String(active));
 		});
 		const url = new URL(location.href);
-		(['topic', 'status'] as const).forEach((k) =>
-			state[k] === 'all' ? url.searchParams.delete(k) : url.searchParams.set(k, state[k]),
-		);
+		state.topic === 'all' ? url.searchParams.delete('topic') : url.searchParams.set('topic', state.topic);
+		url.searchParams.delete('status');
+		state.view === 'list' ? url.searchParams.delete('view') : url.searchParams.set('view', state.view);
 		history.replaceState(null, '', url);
 	}
 
-	buttons.forEach((b) =>
+	tabs.forEach((b) =>
 		b.addEventListener('click', () => {
-			state[b.dataset.kind as 'topic' | 'status'] = b.dataset.value!;
+			state.topic = b.dataset.value!;
+			apply();
+		}),
+	);
+	viewButtons.forEach((b) =>
+		b.addEventListener('click', () => {
+			state.view = b.dataset.view === 'timeline' ? 'timeline' : 'list';
 			apply();
 		}),
 	);
 
 	const params = new URLSearchParams(location.search);
 	state.topic = params.get('topic') ?? 'all';
-	state.status = params.get('status') ?? 'all';
+	state.view = params.get('view') === 'timeline' ? 'timeline' : 'list';
 	apply();
 </script>
 
 <style>
-	.nowrap {
-		white-space: nowrap;
-	}
-	.notice {
-		background: var(--surface);
-		border: 1px dashed var(--line-strong);
-		border-radius: var(--radius);
-		padding: 0.75rem 1.1rem;
-		margin: 0 0 1.4rem;
-		font-size: 0.9rem;
-		color: var(--muted);
-	}
-	.notice a {
-		color: var(--accent);
-	}
-	.notice code {
-		font-family: var(--font-mono);
-		font-size: 0.82em;
-		color: var(--faint);
-	}
-	.filters {
+	.controls {
 		display: grid;
-		gap: 0.6rem;
-		margin-bottom: 1rem;
+		gap: 0.9rem;
+		margin-bottom: 1.5rem;
+		padding-bottom: 0.9rem;
+		border-bottom: 1px solid var(--line);
 	}
-	.row {
+	.tabs {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
-		align-items: center;
+		gap: 0.4rem 1.1rem;
 	}
-	.flabel {
-		font-size: 0.78rem;
-		color: var(--faint);
-		width: 4.5em;
-	}
-	.f {
+	.tab {
 		font: inherit;
-		font-size: 0.85rem;
-		padding: 0.3rem 0.8rem;
-		border-radius: 999px;
-		border: 1px solid var(--line);
-		background: rgba(0, 0, 0, 0.12);
+		font-size: 0.8rem;
 		color: var(--muted);
+		background: none;
+		border: none;
+		border-bottom: 2px solid transparent;
+		padding: 0.2rem 0 0.3rem;
 		cursor: pointer;
+		transition:
+			color 0.15s ease,
+			border-color 0.15s ease;
 	}
-	.f:hover {
+	.tab:hover {
 		color: var(--text);
-		border-color: var(--line-strong);
 	}
-	.f.active {
-		background: var(--accent);
-		border-color: var(--accent);
-		color: var(--bg-deep);
-		font-weight: 700;
+	.tab.active {
+		color: var(--accent);
+		border-bottom-color: var(--accent);
+		font-weight: 500;
 	}
-	.count {
-		font-size: 0.8rem;
-		margin: 0 0 1rem;
-	}
-	.grid {
-		grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-	}
-	.grid :global([hidden]) {
-		display: none;
-	}
-	.note-card {
+	.sub-bar {
 		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		height: 100%;
-	}
-	.meta {
-		display: flex;
-		justify-content: space-between;
 		align-items: center;
-		gap: 0.5rem;
-	}
-	.topic {
-		font-size: 0.8rem;
-		color: var(--faint);
-	}
-	.note-card h3 {
-		font-size: 1.05rem;
-		margin: 0.2rem 0 0;
-		line-height: 1.5;
-	}
-	.note-card p {
-		margin: 0;
-		font-size: 0.88rem;
-		color: var(--muted);
-		line-height: 1.65;
-		flex: 1;
-	}
-	.foot {
-		display: flex;
 		justify-content: space-between;
 		font-size: 0.75rem;
 		color: var(--faint);
-		margin-top: 0.2rem;
+	}
+	.view-toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+	}
+	.sep {
+		color: var(--line-strong);
+	}
+	.vt {
+		font: inherit;
+		font-size: 0.75rem;
+		color: var(--faint);
+		background: none;
+		border: none;
+		padding: 0;
+		cursor: pointer;
+		transition: color 0.15s ease;
+	}
+	.vt:hover {
+		color: var(--text);
+	}
+	.vt.active {
+		color: var(--accent);
+		font-weight: 500;
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	/* ---------- 文章流（預設） ---------- */
+	.stream {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.stream-item {
+		border-bottom: 1px solid var(--line);
+	}
+	.post-entry {
+		display: block;
+		padding: 1.65rem 0;
+		text-decoration: none;
+		color: var(--text);
+		transition: color 0.15s ease;
+	}
+	.post-entry.has-cover {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 156px;
+		gap: 1.4rem;
+		align-items: center;
+	}
+	.entry-body {
+		min-width: 0;
+	}
+	.entry-thumb {
+		width: 156px;
+		aspect-ratio: 16 / 10;
+		border-radius: 10px;
+		overflow: hidden;
+		border: 1px solid var(--line);
+		background: var(--surface-tint);
+	}
+	.entry-thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+		transition: transform 0.25s ease;
+	}
+	.post-entry:hover .entry-thumb img {
+		transform: scale(1.03);
+	}
+	.entry-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.7rem;
+		font-size: 0.74rem;
+		color: var(--faint);
+		margin-bottom: 0.45rem;
+	}
+	.entry-tag {
+		color: var(--accent);
+	}
+	.entry-time {
+		margin-left: auto;
+	}
+	.post-entry h2 {
+		font-size: 1.12rem;
+		font-weight: 600;
+		line-height: 1.5;
+		margin: 0 0 0.45rem;
+		color: var(--text);
+		transition: color 0.15s ease;
+	}
+	.post-entry:hover h2 {
+		color: var(--accent);
+	}
+	.post-entry p {
+		margin: 0;
+		font-size: 0.9rem;
+		color: var(--muted);
+		line-height: 1.72;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	/* ---------- 年度紀錄時間軸 ---------- */
+	.archive {
+		display: grid;
+		gap: 2.25rem;
+		margin-top: 0.5rem;
+	}
+	.year-heading {
+		display: flex;
+		align-items: baseline;
+		gap: 0.55rem;
+		font-size: 1.1rem;
+		font-weight: 600;
+		color: var(--text);
+		margin: 0 0 0.5rem;
+		padding-bottom: 0.45rem;
+		border-bottom: 1px solid var(--line-strong);
+	}
+	.year-count {
+		font-size: 0.74rem;
+		color: var(--accent);
+		font-weight: 400;
+	}
+	.archive-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.archive-item {
+		border-bottom: 1px solid var(--line);
+	}
+	.archive-row {
+		display: grid;
+		grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+		gap: 0.9rem;
+		align-items: baseline;
+		padding: 0.78rem 0;
+		text-decoration: none;
+		color: var(--text);
+		transition: color 0.15s ease;
+	}
+	.archive-row:hover {
+		color: var(--accent);
+	}
+	.a-date {
+		font-size: 0.76rem;
+		color: var(--faint);
+	}
+	.a-title {
+		font-size: 0.94rem;
+		line-height: 1.5;
+	}
+	.a-tag {
+		font-size: 0.72rem;
+		color: var(--faint);
+		white-space: nowrap;
+	}
+	.archive-row:hover .a-tag {
+		color: var(--secondary);
+	}
+	.empty {
+		padding: 2rem 0;
+		font-size: 0.92rem;
+	}
+
+	@media (max-width: 600px) {
+		.post-entry.has-cover {
+			grid-template-columns: minmax(0, 1fr) 104px;
+			gap: 0.9rem;
+		}
+		.entry-thumb {
+			width: 104px;
+			aspect-ratio: 4 / 3;
+		}
+		.entry-time {
+			margin-left: 0;
+		}
+		.archive-row {
+			grid-template-columns: 1fr;
+			gap: 0.2rem;
+			padding: 0.85rem 0;
+		}
 	}
 </style>

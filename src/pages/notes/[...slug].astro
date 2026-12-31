@@ -1,6 +1,5 @@
 ---
 import { getCollection, render } from 'astro:content';
-import StatusBadge from '../../components/StatusBadge.astro';
 import { readingMinutes, TOPICS } from '../../consts';
 import ArticleLayout from '../../layouts/ArticleLayout.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
@@ -23,7 +22,6 @@ const topic = TOPICS[note.data.topic];
 	backLabel="所有筆記"
 >
 	<Fragment slot="meta">
-		<StatusBadge status={note.data.status} />
 		<a class="chip" href={`/notes/?topic=${note.data.topic}`}>{topic.icon} {topic.label}</a>
 		{note.data.tags.map((t) => <span class="chip">#{t}</span>)}
 		<span class="mono">約 {readingMinutes(note.body)} 分鐘</span>
@@ -32,18 +30,13 @@ const topic = TOPICS[note.data.topic];
 
 	<Content />
 
-	<aside slot="after" class="note-foot">
-		{
-			note.data.status !== 'evergreen' ? (
-				<p>
-					{note.data.status === 'seedling' ? '🌱' : '🌿'} 這篇筆記還在長大中，內容可能不完整，之後會持續補充與整理。
-				</p>
-			) : (
-				<p>🌳 這篇筆記已經內化完成，如果發現錯誤，歡迎告訴我！</p>
-			)
-		}
-		{note.data.source === 'hackmd' && <p class="faint">原始筆記寫於 HackMD，搬家時保留了當時的內容與截圖。</p>}
-	</aside>
+	{
+		note.data.source === 'hackmd' && (
+			<aside slot="after" class="note-foot">
+				<p class="faint">原始筆記寫於 HackMD，搬家時保留了當時的內容與截圖。</p>
+			</aside>
+		)
+	}
 </ArticleLayout>
 
 <style>

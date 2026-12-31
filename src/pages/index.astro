@@ -1,376 +1,454 @@
 ---
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { getCollection } from 'astro:content';
-import FormattedDate from '../components/FormattedDate.astro';
-import StatusBadge from '../components/StatusBadge.astro';
-import { LINKS, readingMinutes, STATUSES, TOPIC_KEYS, TOPICS } from '../consts';
+import { LINKS, readingMinutes, TOPICS } from '../consts';
 import { mediumPosts } from '../data/medium';
+import { projects } from '../data/projects';
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+function findPublicImage(baseName: string): string | undefined {
+	for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
+		const candidate = path.join(process.cwd(), 'public', 'images', `${baseName}.${ext}`);
+		if (existsSync(candidate)) return `/images/${baseName}.${ext}`;
+	}
+	return undefined;
+}
+
+function extractFirstImage(body = ''): string | undefined {
+	const m = body.match(/!\[[^\]]*\]\(([^)\s]+)\)/);
+	return m ? m[1] : undefined;
+}
+
+const avatarSrc = findPublicImage('me') ?? findPublicImage('avatar');
+const projectCover = findPublicImage('project-ai-tracker');
 
 const localNotes = (await getCollection('notes', ({ data }) => !data.draft)).sort((a, b) =>
 	a.data.title.localeCompare(b.data.title, 'zh-Hant'),
 );
 
-const totalNotes = localNotes.length + mediumPosts.length;
+const featuredProject = projects[0];
 
-const recentEssays = [...mediumPosts]
-	.sort((a, b) => b.pubDate.valueOf() - a.pubDate.valueOf())
-	.slice(0, 3);
+const formatISO = (d?: Date) => {
+	if (!d) return '—';
+	const y = d.getFullYear();
+	const m = String(d.getMonth() + 1).padStart(2, '0');
+	const day = String(d.getDate()).padStart(2, '0');
+	return `${y}-${m}-${day}`;
+};
 
-const statusOrder = { evergreen: 0, budding: 1, seedling: 2 } as const;
-const featuredLocal = [...localNotes]
-	.sort(
-		(a, b) =>
-			Number(b.data.featured) - Number(a.data.featured) ||
-			statusOrder[a.data.status] - statusOrder[b.data.status],
-	)
-	.slice(0, 3);
-
-const featured = [
-	...recentEssays.map((p) => ({
+const allPosts = [
+	...mediumPosts.map((p) => ({
 		title: p.title,
 		description: p.description,
-		topic: 'essay' as const,
-		status: 'evergreen' as const,
 		href: p.url,
 		external: true,
 		date: p.pubDate,
-		meta: 'Medium ↗',
+		tag: p.category,
+		meta: 'medium ↗',
+		cover: undefined as string | undefined,
 	})),
-	...featuredLocal.map((n) => ({
+	...localNotes.map((n) => ({
 		title: n.data.title,
 		description: n.data.description,
-		topic: n.data.topic,
-		status: n.data.status,
 		href: `/notes/${n.id}/`,
 		external: false,
 		date: n.data.updated,
-		meta: `約 ${readingMinutes(n.body)} 分鐘`,
+		tag: TOPICS[n.data.topic].label,
+		meta: `${readingMinutes(n.body)} min`,
+		cover: extractFirstImage(n.body),
 	})),
-];
+].sort((a, b) => {
+	if (a.date && b.date) return b.date.valueOf() - a.date.valueOf();
+	if (a.date) return -1;
+	if (b.date) return 1;
+	return a.title.localeCompare(b.title, 'zh-Hant');
+});
 
-const topicCounts = TOPIC_KEYS.map((key) => ({
-	key,
-	...TOPICS[key],
-	count:
-		key === 'essay'
-			? mediumPosts.length
-			: localNotes.filter((n) => n.data.topic === key).length,
-}));
-
-const now = [
-	{ icon: '🏦', text: '在富邦金控擔任 AI Copilot 推廣窗口' },
-	{ icon: '🐧', text: '維運 Splunk 系統，熟悉 Linux 環境' },
-	{ icon: '🛡️', text: '持續關注 AI 風險與 AI 治理框架' },
-	{ icon: '🧠', text: '整理 HackMD 與 Medium 筆記搬家到這裡' },
-];
+const latestPosts = allPosts.slice(0, 8);
+const years = allPosts.map((p) => p.date?.getFullYear()).filter(Boolean) as number[];
+const yearRange = years.length ? `${Math.min(...years)}–${Math.max(...years)}` : '';
 ---
 
 <BaseLayout wide>
-	<section class="hero">
-		<div class="hero-main">
-			<p class="eyebrow">$ whoami</p>
-			<h1>嗨，我是 Rita <span class="wave" aria-hidden="true">👋</span></h1>
-			<p class="lead">
-				也是 Medium 上的 <strong>Boom</strong>。從 Java 後端一路走到{' '}
-				<mark>AI 資安</mark>與 <mark>AI 治理</mark>，現在在金融業推廣 AI。
-			</p>
-			<p class="lead muted">
-				這裡用來「釋放記憶體」，把學過的東西慢慢<strong>內化</strong>成養分。
-			</p>
-			<div class="cta">
-				<a href="/notes/" class="btn primary">逛逛筆記 →</a>
-				<a href="/about/" class="btn">認識我</a>
+	<div class="home-grid">
+		<!-- Main Column: crisp Medium-style article stream -->
+		<div class="main-col">
+			<div class="col-head">
+				<h1 class="site-heading">Rita</h1>
+				<div class="quick-tabs mono">
+					<a href="/notes/" class="active">最新文章</a>
+					<a href="/notes/?view=timeline">年度紀錄</a>
+					<a href="/projects/">Lab</a>
+					<a href="/journey/">履歷</a>
+				</div>
 			</div>
+
+			<ul class="post-list">
+				{
+					latestPosts.map((post) => (
+						<li>
+							<a
+								href={post.href}
+								target={post.external ? '_blank' : undefined}
+								rel={post.external ? 'noopener' : undefined}
+								class:list={['post-row', { 'has-thumb': Boolean(post.cover) }]}
+							>
+								<div class="post-main">
+									<div class="post-meta mono">
+										<span class="post-date">{formatISO(post.date)}</span>
+										<span class="post-tag">[{post.tag}]</span>
+										<span class="post-time">{post.meta}</span>
+									</div>
+									<h2>{post.title}</h2>
+									<p>{post.description}</p>
+								</div>
+								{post.cover && (
+									<div class="post-thumb">
+										<img src={post.cover} alt="" loading="lazy" decoding="async" />
+									</div>
+								)}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+
+			<p class="more-posts mono">
+				<a href="/notes/">瀏覽全部 {allPosts.length} 篇文章 →</a>
+			</p>
 		</div>
 
-		<aside class="hero-card" aria-label="最近在忙">
-			<div class="card-head">
-				<span class="mono">status.now</span>
-				<a href="/journey/">完整旅程 →</a>
-			</div>
-			<ul class="now">
-				{now.map((item) => <li><span aria-hidden="true">{item.icon}</span>{item.text}</li>)}
-			</ul>
-			<div class="stats">
-				<div>
-					<span class="num mono">{totalNotes}</span>
-					<span class="lbl">篇筆記</span>
+		<!-- Sticky Right Sidebar: Medium-inspired profile & featured lab -->
+		<aside class="side-col" aria-label="個人簡介">
+			<div class="side-inner">
+				<div class="avatar-slot">
+					{
+						avatarSrc ? (
+							<img src={avatarSrc} alt="Rita" class="avatar-img" />
+						) : (
+							<div class="avatar-placeholder">
+								<span aria-hidden="true">✦</span>
+							</div>
+						)
+					}
 				</div>
-				<div>
-					<span class="num mono">{TOPIC_KEYS.length}</span>
-					<span class="lbl">個主題</span>
+
+				<p class="profile-name">Rita <span class="pen mono">/ Boom</span></p>
+				<p class="profile-stat mono">{allPosts.length} 篇文章 · {yearRange}</p>
+				<p class="profile-bio">
+					從 Java 後端走到 AI 推廣，目前在富邦金控擔任 AI Copilot 推廣窗口與 Splunk 維運。這裡用來「釋放記憶體」，把學過的東西慢慢內化成養分。
+				</p>
+
+				<div class="profile-links mono">
+					<a href={LINKS.github} target="_blank" rel="noopener">github ↗</a>
+					<a href={LINKS.linkedin} target="_blank" rel="noopener">linkedin ↗</a>
+					<a href={LINKS.medium} target="_blank" rel="noopener">medium ↗</a>
 				</div>
-				<div>
-					<span class="num mono">3</span>
-					<span class="lbl">張證照</span>
-				</div>
+
+				{
+					featuredProject && (
+						<div class="side-lab">
+							<p class="side-kicker mono">FEATURED LAB</p>
+							<a href="/projects/" class="card lab-card">
+								{projectCover && (
+									<div class="lab-cover">
+										<img src={projectCover} alt={featuredProject.title} loading="lazy" />
+									</div>
+								)}
+								<h3>{featuredProject.title}</h3>
+								<p>{featuredProject.tagline}</p>
+								<span class="lab-more mono">view /lab →</span>
+							</a>
+						</div>
+					)
+				}
 			</div>
 		</aside>
-	</section>
-
-	<section class="section">
-		<div class="section-head">
-			<h2>🌳 精選筆記</h2>
-			<a href="/notes/">全部 {totalNotes} 篇 →</a>
-		</div>
-		<div class="notes-grid">
-			{
-				featured.map((item) => {
-					const topic = TOPICS[item.topic];
-					return (
-						<a
-							class="card note-card"
-							href={item.href}
-							target={item.external ? '_blank' : undefined}
-							rel={item.external ? 'noopener' : undefined}
-						>
-							<div class="meta">
-								<span class="topic">{topic.icon} {topic.label}</span>
-								<StatusBadge status={item.status} />
-							</div>
-							<h3>{item.title}</h3>
-							<p>{item.description}</p>
-							<div class="foot mono">
-								<span>{item.date ? <FormattedDate date={item.date} /> : ''}</span>
-								<span>{item.meta}</span>
-							</div>
-						</a>
-					);
-				})
-			}
-		</div>
-	</section>
-
-	<section class="section">
-		<div class="section-head">
-			<h2>🗂️ 筆記主題</h2>
-		</div>
-		<div class="topics">
-			{
-				topicCounts.map((t) => (
-					<a href={`/notes/?topic=${t.key}`} class="card topic">
-						<span class="icon" aria-hidden="true">{t.icon}</span>
-						<span class="label">{t.label}</span>
-						<span class="count mono">{t.count} 篇</span>
-						<span class="tdesc">{t.desc}</span>
-					</a>
-				))
-			}
-		</div>
-		<p class="legend faint">
-			筆記成熟度：{Object.values(STATUSES).map((s) => <span>{s.icon} {s.label}　</span>)}
-			<span class="sep">·</span>
-			<a href={LINKS.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
-		</p>
-	</section>
+	</div>
 </BaseLayout>
 
 <style>
-	.hero {
+	.home-grid {
 		display: grid;
-		grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.95fr);
-		gap: 2.5rem;
-		align-items: center;
-		padding: 1.5rem 0 0.5rem;
-	}
-	.hero h1 {
-		font-size: clamp(2.2rem, 5vw, 3.1rem);
-		margin-bottom: 1rem;
-	}
-	.wave {
-		display: inline-block;
-		transform-origin: 70% 70%;
-		animation: wave 2.4s ease-in-out 1;
-	}
-	@keyframes wave {
-		0%, 60%, 100% { transform: rotate(0); }
-		10%, 30% { transform: rotate(14deg); }
-		20% { transform: rotate(-8deg); }
-		40% { transform: rotate(-4deg); }
-		50% { transform: rotate(10deg); }
-	}
-	.lead {
-		font-size: 1.08rem;
-		margin: 0 0 0.8rem;
-		line-height: 1.85;
-	}
-	mark {
-		background: linear-gradient(transparent 58%, rgba(242, 193, 78, 0.35) 58%);
-		color: inherit;
-		padding: 0 0.14em;
-		margin: 0 0.08em;
-		white-space: nowrap;
-	}
-	.cta {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.7rem;
-		margin-top: 1.6rem;
-	}
-	.btn {
-		display: inline-block;
-		padding: 0.55rem 1.25rem;
-		border-radius: 999px;
-		border: 1px solid var(--line-strong);
-		text-decoration: none;
-		font-size: 0.95rem;
-	}
-	.btn.primary {
-		background: var(--accent);
-		color: var(--bg-deep);
-		border-color: var(--accent);
-		font-weight: 700;
-	}
-	.btn.primary:hover {
-		color: var(--bg-deep);
-		filter: brightness(1.08);
+		grid-template-columns: minmax(0, 1fr) 300px;
+		gap: 3.5rem;
+		align-items: start;
 	}
 
-	.hero-card {
-		background: var(--surface);
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		padding: 1.25rem 1.4rem;
-	}
-	.card-head {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		padding-bottom: 0.7rem;
-		margin-bottom: 0.9rem;
+	/* Main Column */
+	.col-head {
 		border-bottom: 1px solid var(--line);
+		margin-bottom: 0.5rem;
+	}
+	.site-heading {
+		font-size: clamp(2rem, 4vw, 2.5rem);
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		margin: 0 0 1.25rem;
+	}
+	.quick-tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.4rem;
 		font-size: 0.82rem;
 	}
-	.card-head .mono {
-		color: var(--accent);
-	}
-	.card-head a {
+	.quick-tabs a {
 		color: var(--muted);
 		text-decoration: none;
+		padding-bottom: 0.7rem;
+		border-bottom: 2px solid transparent;
+		margin-bottom: -1px;
+		transition:
+			color 0.15s ease,
+			border-color 0.15s ease;
 	}
-	.card-head a:hover {
-		color: var(--accent);
+	.quick-tabs a:hover {
+		color: var(--text);
 	}
-	.now {
+	.quick-tabs a.active {
+		color: var(--text);
+		border-bottom-color: var(--accent);
+		font-weight: 500;
+	}
+
+	.post-list {
 		list-style: none;
 		padding: 0;
 		margin: 0;
-		display: grid;
-		gap: 0.55rem;
-		font-size: 0.92rem;
 	}
-	.now li {
-		display: flex;
-		gap: 0.65rem;
-		color: var(--muted);
-		line-height: 1.55;
+	.post-list li {
+		border-bottom: 1px solid var(--line);
 	}
-	.stats {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 0.5rem;
-		margin-top: 1.15rem;
-		padding-top: 0.95rem;
-		border-top: 1px dashed var(--line);
-		text-align: center;
-	}
-	.stats .num {
+	.post-row {
 		display: block;
-		font-size: 1.25rem;
-		font-weight: 700;
+		padding: 1.65rem 0;
+		text-decoration: none;
 		color: var(--text);
-		line-height: 1.2;
 	}
-	.stats .lbl {
+	.post-row.has-thumb {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 168px;
+		gap: 1.75rem;
+		align-items: center;
+	}
+	.post-main {
+		min-width: 0;
+	}
+	.post-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.65rem;
+		font-size: 0.74rem;
+		color: var(--faint);
+		margin-bottom: 0.45rem;
+	}
+	.post-tag {
+		color: var(--accent);
+	}
+	.post-time {
+		margin-left: auto;
+	}
+	.post-row h2 {
+		font-size: 1.16rem;
+		font-weight: 600;
+		line-height: 1.48;
+		margin: 0 0 0.45rem;
+		color: var(--text);
+		transition: color 0.15s ease;
+	}
+	.post-row:hover h2 {
+		color: var(--accent);
+	}
+	.post-row p {
+		margin: 0;
+		font-size: 0.9rem;
+		color: var(--muted);
+		line-height: 1.7;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.post-thumb {
+		width: 168px;
+		aspect-ratio: 16 / 10;
+		border-radius: 10px;
+		overflow: hidden;
+		border: 1px solid var(--line);
+		background: var(--surface-tint);
+	}
+	.post-thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+		transition: transform 0.25s ease;
+	}
+	.post-row:hover .post-thumb img {
+		transform: scale(1.03);
+	}
+	.more-posts {
+		margin: 2rem 0 0;
+		font-size: 0.82rem;
+	}
+	.more-posts a {
+		color: var(--accent);
+		text-decoration: none;
+	}
+	.more-posts a:hover {
+		text-decoration: underline;
+	}
+
+	/* Sticky Right Sidebar */
+	.side-col {
+		border-left: 1px solid var(--line);
+		padding-left: 2.2rem;
+		position: sticky;
+		top: 88px;
+	}
+	.side-inner {
+		display: grid;
+		gap: 0.9rem;
+	}
+	.avatar-slot {
+		width: 96px;
+		height: 96px;
+		margin-bottom: 0.25rem;
+	}
+	.avatar-img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		border-radius: 999px;
+		border: 1px solid var(--line-strong);
+		display: block;
+	}
+	.avatar-placeholder {
+		width: 100%;
+		height: 100%;
+		border-radius: 999px;
+		border: 1px dashed var(--line-strong);
+		background: var(--surface);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--accent);
+	}
+	.profile-name {
+		margin: 0;
+		font-size: 1.08rem;
+		font-weight: 600;
+		color: var(--text);
+	}
+	.pen {
+		font-size: 0.78rem;
+		font-weight: 400;
+		color: var(--faint);
+	}
+	.profile-stat {
+		margin: -0.45rem 0 0;
 		font-size: 0.76rem;
 		color: var(--faint);
 	}
-
-	.notes-grid {
-		display: grid;
-		gap: 1rem;
-		grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-	}
-	.note-card {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		height: 100%;
-	}
-	.meta {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 0.5rem;
-	}
-	.topic {
-		font-size: 0.8rem;
-		color: var(--faint);
-	}
-	.note-card h3 {
-		font-size: 1.05rem;
-		margin: 0.2rem 0 0;
-		line-height: 1.5;
-	}
-	.note-card p {
+	.profile-bio {
+		margin: 0;
 		font-size: 0.88rem;
 		color: var(--muted);
-		margin: 0;
-		line-height: 1.65;
-		flex: 1;
+		line-height: 1.75;
 	}
-	.foot {
+	.profile-links {
 		display: flex;
-		justify-content: space-between;
-		font-size: 0.75rem;
-		color: var(--faint);
-		margin-top: 0.2rem;
+		flex-wrap: wrap;
+		gap: 0.9rem;
+		font-size: 0.76rem;
+		padding-bottom: 1.25rem;
+		border-bottom: 1px solid var(--line);
 	}
-
-	.topics {
-		display: grid;
-		gap: 1rem;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-	}
-	.topic {
-		display: grid;
-		grid-template-columns: auto 1fr auto;
-		gap: 0.2rem 0.6rem;
-		align-items: center;
-	}
-	.topic .label {
-		font-weight: 700;
-	}
-	.topic .count {
-		font-size: 0.8rem;
-		color: var(--accent);
-	}
-	.topic .tdesc {
-		grid-column: 1 / -1;
-		font-size: 0.85rem;
-		color: var(--muted);
-		line-height: 1.6;
-	}
-	.legend {
-		font-size: 0.85rem;
-		margin-top: 1rem;
-	}
-	.legend a {
+	.profile-links a {
 		color: var(--muted);
 		text-decoration: none;
 	}
-	.legend a:hover {
+	.profile-links a:hover {
 		color: var(--accent);
 	}
-	.sep {
-		margin: 0 0.5rem;
+	.side-lab {
+		margin-top: 0.35rem;
+	}
+	.side-kicker {
+		margin: 0 0 0.65rem;
+		font-size: 0.7rem;
+		color: var(--faint);
+		letter-spacing: 0.06em;
+	}
+	.lab-card {
+		padding: 1rem 1.1rem;
+		display: grid;
+		gap: 0.4rem;
+	}
+	.lab-card:hover {
+		border-color: var(--accent);
+	}
+	.lab-cover {
+		border-radius: 7px;
+		overflow: hidden;
+		border: 1px solid var(--line);
+		margin-bottom: 0.25rem;
+	}
+	.lab-cover img {
+		width: 100%;
+		aspect-ratio: 16 / 10;
+		object-fit: cover;
+		display: block;
+	}
+	.lab-card h3 {
+		font-size: 0.94rem;
+		font-weight: 600;
+		margin: 0;
+		line-height: 1.45;
+	}
+	.lab-card p {
+		font-size: 0.82rem;
+		color: var(--muted);
+		line-height: 1.58;
+		margin: 0;
+	}
+	.lab-more {
+		font-size: 0.74rem;
+		color: var(--accent);
+		margin-top: 0.15rem;
 	}
 
-	@media (max-width: 860px) {
-		.hero {
+	/* Responsive collapse on smaller screens */
+	@media (max-width: 960px) {
+		.home-grid {
 			grid-template-columns: 1fr;
-			gap: 1.5rem;
-			padding-top: 0.5rem;
+			gap: 2.5rem;
+		}
+		.side-col {
+			order: -1;
+			position: static;
+			border-left: none;
+			border-bottom: 1px solid var(--line);
+			padding-left: 0;
+			padding-bottom: 1.8rem;
+		}
+		.side-lab {
+			display: none;
+		}
+	}
+	@media (max-width: 600px) {
+		.post-row.has-thumb {
+			grid-template-columns: minmax(0, 1fr) 104px;
+			gap: 0.95rem;
+		}
+		.post-thumb {
+			width: 104px;
+			aspect-ratio: 4 / 3;
+		}
+		.post-time {
+			margin-left: 0;
 		}
 	}
 </style>

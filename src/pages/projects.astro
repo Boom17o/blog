@@ -1,0 +1,132 @@
+---
+import { LINKS } from '../consts';
+import { projects } from '../data/projects';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Lab" description="Rita 的實驗室：Side Projects、研究整理與學習小實驗。" wide>
+	<header class="page-head">
+		<p class="eyebrow">✦ /lab</p>
+		<h1>實驗與作品</h1>
+		<p>這裡記錄工作之外動手做的工具、技術研究與正在孵化的點子。</p>
+	</header>
+
+	<ul class="lab-list">
+		{
+			projects.map((p) => (
+				<li class="lab-item">
+					<div class="lab-head">
+						<h2>{p.title}</h2>
+						<span class="lab-date mono">{p.date}</span>
+					</div>
+					<p class="lab-tagline">{p.tagline}</p>
+					<p class="lab-desc">{p.description}</p>
+					<div class="lab-foot">
+						<div class="lab-tags mono">
+							{p.tags.map((t) => (
+								<span>[{t}]</span>
+							))}
+						</div>
+						<div class="lab-links mono">
+							{p.github && (
+								<a href={p.github} target="_blank" rel="noopener">
+									github ↗
+								</a>
+							)}
+							{p.demo && (
+								<a href={p.demo} target="_blank" rel="noopener">
+									live ↗
+								</a>
+							)}
+							{p.noteHref && <a href={p.noteHref}>notes →</a>}
+						</div>
+					</div>
+				</li>
+			))
+		}
+	</ul>
+
+	<p class="lab-more mono">
+		more experiments on <a href={LINKS.github} target="_blank" rel="noopener">github.com/Boom17o ↗</a>
+	</p>
+</BaseLayout>
+
+<style>
+	.lab-list {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.lab-item {
+		padding: 1.8rem 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.lab-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 1rem;
+		margin-bottom: 0.25rem;
+	}
+	.lab-head h2 {
+		font-size: 1.12rem;
+		font-weight: 600;
+		margin: 0;
+		color: var(--text);
+	}
+	.lab-date {
+		font-size: 0.74rem;
+		color: var(--faint);
+		white-space: nowrap;
+	}
+	.lab-tagline {
+		margin: 0 0 0.75rem;
+		font-size: 0.86rem;
+		color: var(--accent);
+	}
+	.lab-desc {
+		margin: 0 0 1.1rem;
+		font-size: 0.94rem;
+		color: var(--muted);
+		line-height: 1.78;
+	}
+	.lab-foot {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.75rem 1.25rem;
+	}
+	.lab-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.55rem;
+		font-size: 0.72rem;
+		color: var(--faint);
+	}
+	.lab-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1rem;
+		font-size: 0.78rem;
+	}
+	.lab-links a {
+		color: var(--text);
+		text-decoration: none;
+	}
+	.lab-links a:hover {
+		color: var(--accent);
+	}
+	.lab-more {
+		margin: 2.5rem 0 0;
+		font-size: 0.78rem;
+		color: var(--faint);
+	}
+	.lab-more a {
+		color: var(--accent);
+		text-decoration: none;
+	}
+	.lab-more a:hover {
+		text-decoration: underline;
+	}
+</style>

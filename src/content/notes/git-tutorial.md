@@ -2,9 +2,10 @@
 title: "Git 入門筆記"
 description: "從 status、add、commit、log 開始，到修改提交紀錄、.gitignore 寫法與追查程式碼作者。"
 topic: dev
-status: budding
+status: evergreen
 tags: ["Git"]
 source: hackmd
+draft: true
 ---
 1.建立新的專案資料夾 D:\java\git\test
 ![Git 入門筆記 圖 1](/notes/git-tutorial/001-GcofJcF.png)

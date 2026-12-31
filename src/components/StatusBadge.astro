@@ -10,36 +10,31 @@ const { status, showLabel = true } = Astro.props;
 const s = STATUSES[status];
 ---
 
-<span class:list={['status', status]} title={`${s.label}：${s.desc}`}>
-	<span aria-hidden="true">{s.icon}</span>
-	{showLabel ? s.label : <span class="sr-only">{s.label}</span>}
+<span class:list={['status mono', status]} title={`${s.label}：${s.desc}`}>
+	{showLabel ? `[${s.label}]` : <span class="sr-only">{s.label}</span>}
 </span>
 
 <style>
 	.status {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.3em;
-		font-size: 0.78rem;
+		font-size: 0.7rem;
 		line-height: 1;
-		padding: 0.35em 0.65em;
-		border-radius: 999px;
+		padding: 0.28em 0.45em;
+		border-radius: 5px;
 		white-space: nowrap;
-		border: 1px solid;
-	}
-	.seedling {
-		color: #b9e4b0;
-		border-color: rgba(185, 228, 176, 0.35);
-		background: rgba(185, 228, 176, 0.08);
+		color: var(--muted);
+		background: var(--surface-tint);
+		border: 1px solid var(--line);
 	}
 	.budding {
-		color: #8fd3b6;
-		border-color: rgba(143, 211, 182, 0.4);
-		background: rgba(143, 211, 182, 0.1);
+		color: var(--secondary);
+		background: var(--secondary-soft);
+		border-color: transparent;
 	}
 	.evergreen {
 		color: var(--accent);
-		border-color: rgba(242, 193, 78, 0.45);
-		background: rgba(242, 193, 78, 0.1);
+		background: var(--accent-soft);
+		border-color: transparent;
 	}
 </style>

@@ -14,7 +14,7 @@ const notes = defineCollection({
 		tags: z.array(z.string()).default([]),
 		updated: z.coerce.date().optional(),
 		featured: z.boolean().default(false),
-		source: z.enum(['hackmd', 'original']).default('original'),
+		source: z.enum(['hackmd', 'medium', 'original']).default('original'),
 		draft: z.boolean().default(false),
 	}),
 });

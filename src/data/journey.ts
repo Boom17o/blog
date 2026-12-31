@@ -1,73 +1,112 @@
-// 旅程時間軸：想新增或修改，直接改這個檔案就好
-// kind 決定時間軸節點的顏色：dev（開發）、security（資安）、ai（AI）、life（里程碑）
+// 簡要時間軸（首頁用）＋ 完整履歷資料（履歷頁用）
 
-export interface JourneyItem {
-	date: string;
-	title: string;
-	desc: string;
-	highlights?: string[];
-	kind: 'dev' | 'security' | 'ai' | 'life';
-	link?: { href: string; label: string; external?: boolean };
+export interface BriefItem {
+	period: string;
+	label: string;
+	text: string;
 }
 
-export const journey: JourneyItem[] = [
+export interface ExperienceItem {
+	period: string;
+	company: string;
+	role: string;
+	summary: string;
+	highlights: string[];
+	link?: { href: string; label: string };
+}
+
+export interface EducationItem {
+	period: string;
+	school: string;
+	dept: string;
+	thesis?: string;
+	highlights: string[];
+}
+
+export interface CertItem {
+	date: string;
+	name: string;
+	note?: string;
+	link?: { href: string; label: string };
+}
+
+/** 首頁「簡要時間軸」 */
+export const briefTimeline: BriefItem[] = [
 	{
-		date: '2026.12',
-		title: '個人網站上線 🎉',
-		desc: '把散落在 Medium 和 HackMD 的文章與筆記搬回自己家，開始經營這座數位花園。',
-		kind: 'life',
+		period: '2020–2023',
+		label: '全端工程師',
+		text: '做 Java 開發與系統維運，從無到有寫系統，也開始養成寫筆記的習慣。',
 	},
 	{
-		date: '2026.09.14',
-		title: '考取 AI-901 認證',
-		desc: '強化 負責任 AI（Responsible AI） 風險判斷，並具備運用 Microsoft Foundry 部署模型、建立基礎 AI Agent 及串接 API/Python SDK 之能力。',
-		kind: 'ai',
+		period: '2023–2025',
+		label: '重返校園念碩士',
+		text: '研究 AI 資安衝擊評鑑，陸續取得 iPas 資安初級與 AI 應用規劃師證照。',
 	},
 	{
-		date: '2025.10 – 現在',
-		title: '富邦金控',
-		desc: '在金融業擔任 AI Copilot 推廣窗口，陪同事把 AI 用進日常工作，同時負責系統維運。',
+		period: '2025–現在',
+		label: '金融業 AI 推廣與維運',
+		text: '陪同事把 AI 用進日常工作，同時維運 Splunk 與 Linux 系統，持續寫筆記記錄學習。',
+	},
+];
+
+/** 履歷：工作經歷 */
+export const experience: ExperienceItem[] = [
+	{
+		period: '2025.10 – 現在',
+		company: '富邦金控',
+		role: 'AI Copilot 推廣窗口／系統維運',
+		summary: '站在金融業導入 AI 的第一線，協助同事把工具真正用進日常工作，同時負責監控系統維運。',
 		highlights: [
-			'AI Copilot 推廣窗口，協助同事將 AI 融入日常工作流程',
+			'擔任 AI Copilot 推廣窗口，協助同仁將 AI 融入日常工作流程',
 			'維運 Splunk 系統，熟悉 Linux 環境',
 		],
-		kind: 'ai',
 	},
 	{
-		date: '2025.07.25',
-		title: '考取 iPas AI 應用規劃師',
-		desc: '從問題函數化一路整理到機器學習演算法，也正式開始記錄自己的 AI 筆記。',
-		kind: 'ai',
-		link: { href: '/notes/ipas-ai-application-planner/', label: '看考照筆記' },
-	},
-	{
-		date: '2023.09 – 2025.08',
-		title: '國立臺北科技大學 資訊與財金管理系（碩士）',
-		desc: '主要研究資訊安全，碩士論文探討人工智慧系統的衝擊評鑑。',
-		highlights: [
-			'論文：《人工智慧系統衝擊評鑑之研究》',
-			'上林軒田教授的機器學習課（ML Foundations / ML Techniques）',
-			'在「人工智慧跨域資安之應用」課堂上，從資安 CIA、封包分析一路做到網路攻防，把 AI 和資安實務串在一起',
-		],
-		kind: 'security',
-	},
-	{
-		date: '2023.12.31',
-		title: '考取 iPas 資訊安全工程師（初級）',
-		desc: '在碩士期間取得資安初級證照，整理管理與技術兩科的重點筆記。',
-		kind: 'security',
-	},
-	{
-		date: '2020.12 – 2023.08',
-		title: '台灣大哥大｜全端開發與系統維運',
-		desc: '維運管理報表系統並開發內部簽核系統，累積 2 年以上 Java 全端開發及維運經驗。',
+		period: '2020.12 – 2023.08',
+		company: '台灣大哥大',
+		role: '全端工程師',
+		summary: '維運管理報表系統並開發內部簽核系統，累積 2 年以上 Java 全端開發及維運經驗。',
 		highlights: [
 			'熟悉 Java（Spring、Hibernate）與 PL/SQL 開發',
 			'實作從無到有的 Java Web 系統（結合 ERP）',
 			'首次導入敏捷式（Agile）開發：需求訪談、撰寫規格文件、開發建置',
 			'專案期間自學 Figma、Bootstrap，提升與使用者的溝通效率',
 		],
-		kind: 'dev',
-		link: { href: '/notes/maven-notes/', label: '看 Maven 筆記' },
+		link: { href: '/notes/maven-notes/', label: '看相關筆記：Maven' },
+	},
+];
+
+/** 履歷：學歷與研究 */
+export const education: EducationItem[] = [
+	{
+		period: '2023.09 – 2025.08',
+		school: '國立臺北科技大學',
+		dept: '資訊與財金管理系（碩士）',
+		thesis: '人工智慧系統衝擊評鑑之研究',
+		highlights: [
+			'主要研究資訊安全與 AI 風險評估',
+			'上林軒田教授的機器學習課（ML Foundations / ML Techniques）',
+			'在「人工智慧跨域資安之應用」課堂上，從資安 CIA、封包分析一路做到網路攻防，把 AI 和資安實務串在一起',
+		],
+	},
+];
+
+/** 履歷：專業證照 */
+export const certifications: CertItem[] = [
+	{
+		date: '2026.09.14',
+		name: 'Microsoft AI-901',
+		note: 'AI 基礎認證，進一步系統化補強 AI 應用與架構知識',
+	},
+	{
+		date: '2025.07.25',
+		name: 'iPas AI 應用規劃師',
+		note: '從問題函數化一路整理到機器學習演算法',
+		link: { href: '/notes/ipas-ai-application-planner/', label: '看考照筆記' },
+	},
+	{
+		date: '2023.12.31',
+		name: 'iPas 資訊安全工程師（初級）',
+		note: '整理資訊安全管理與技術兩科重點',
 	},
 ];

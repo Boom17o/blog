@@ -2,7 +2,7 @@
 
 export const SITE_TITLE = 'Rita｜釋放記憶體';
 export const SITE_DESCRIPTION =
-	'Rita（Boom）的個人網站：從 Java 後端走到 AI 資安與 AI 治理，在這裡釋放記憶體，把學過的東西內化成養分。';
+	'Rita（Boom）的個人網站：從 Java 後端走到 AI 推廣，在這裡釋放記憶體，把學過的東西內化成養分。';
 
 export const AUTHOR = 'Rita';
 export const PEN_NAME = 'Boom';
@@ -48,7 +48,7 @@ export const STATUS_KEYS = ['seedling', 'budding', 'evergreen'] as const;
 export type StatusKey = (typeof STATUS_KEYS)[number];
 
 export const STATUSES: Record<StatusKey, { label: string; icon: string; desc: string }> = {
-	seedling: { label: '草稿', icon: '🌱', desc: '剛記下來的原始筆記' },
+	seedling: { label: '萌芽', icon: '🌱', desc: '剛記下來的原始筆記' },
 	budding: { label: '整理中', icon: '🌿', desc: '有結構，持續補充中' },
 	evergreen: { label: '已內化', icon: '🌳', desc: '完整、消化過的筆記' },
 };

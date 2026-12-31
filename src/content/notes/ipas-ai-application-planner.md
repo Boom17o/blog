@@ -6,6 +6,7 @@ status: evergreen
 tags: ["證照","機器學習"]
 featured: true
 source: hackmd
+draft: true
 ---
 ## 人工智慧導論
 

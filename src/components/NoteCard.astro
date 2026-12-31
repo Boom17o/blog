@@ -1,7 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { readingMinutes, TOPICS } from '../consts';
-import StatusBadge from './StatusBadge.astro';
 
 interface Props {
 	note: CollectionEntry<'notes'>;
@@ -14,7 +13,6 @@ const topic = TOPICS[note.data.topic];
 <a href={`/notes/${note.id}/`} class="card note-card" data-topic={note.data.topic} data-status={note.data.status}>
 	<div class="meta">
 		<span class="topic">{topic.icon} {topic.label}</span>
-		<StatusBadge status={note.data.status} />
 	</div>
 	<h3>{note.data.title}</h3>
 	<p>{note.data.description}</p>

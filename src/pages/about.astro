@@ -11,7 +11,7 @@ const skills = [
 ];
 ---
 
-<BaseLayout title="關於" description="關於 Rita（Boom）：從 Java 後端走到 AI 資安與 AI 治理的工程師。">
+<BaseLayout title="關於" description="關於 Rita（Boom）：從 Java 後端走到 AI 推廣的工程師。" wide>
 	<header class="page-head">
 		<p class="eyebrow">$ cat about.md</p>
 		<h1>關於我</h1>
@@ -33,14 +33,8 @@ const skills = [
 			我的腦袋容量有限，學過的東西如果不寫下來，很快就會被覆蓋掉。所以我習慣把筆記寫出來，像是幫大腦<strong>釋放記憶體</strong>。
 		</p>
 		<p>
-			但只寫下來還不夠，真正重要的是<strong>內化</strong>：把筆記反覆整理、消化，變成自己的東西。這也是為什麼每篇筆記都有成熟度標籤：
+			但只寫下來還不夠，真正重要的是<strong>內化</strong>：把筆記反覆整理、消化，變成自己的東西。希望這些筆記除了是我的養分，也能分享給正在走這條路的你。
 		</p>
-		<ul>
-			<li>🌱 <strong>草稿</strong>：剛記下來的原始筆記</li>
-			<li>🌿 <strong>整理中</strong>：有結構，持續補充中</li>
-			<li>🌳 <strong>已內化</strong>：完整、消化過的筆記</li>
-		</ul>
-		<p>希望這些筆記除了是我的養分，也能分享給正在走這條路的你。</p>
 	</div>
 
 	<section class="section">
@@ -61,7 +55,7 @@ const skills = [
 		<div class="section-head"><h2>📮 找到我</h2></div>
 		<ul class="contact">
 			<li><a href={LINKS.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a><span class="faint">工作經歷與聯絡方式</span></li>
-			<li><a href={LINKS.medium} target="_blank" rel="noopener">Medium ↗</a><span class="faint">以前的筆記都在這裡</span></li>
+			<li><a href={LINKS.medium} target="_blank" rel="noopener">Medium ↗</a><span class="faint">原站備份，文章已搬至本站 <a href="/notes/" class="inline-link">/blog</a></span></li>
 			<li><a href={LINKS.github} target="_blank" rel="noopener">GitHub ↗</a><span class="faint">我的程式碼與專案</span></li>
 			<li><a href="/rss.xml">RSS</a><span class="faint">訂閱新筆記</span></li>
 		</ul>
@@ -102,5 +96,8 @@ const skills = [
 	}
 	.contact span {
 		font-size: 0.9rem;
+	}
+	.contact .inline-link {
+		min-width: auto;
 	}
 </style>
